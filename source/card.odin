@@ -1,5 +1,9 @@
+#+feature dynamic-literals
+
 package game
 
+import random "core:math/rand"
+import "core:slice"
 import rl "vendor:raylib"
 
 CardIcon :: enum {
@@ -50,13 +54,13 @@ CardAction :: union {
 }
 
 Card :: struct {
-	icon:           CardIcon,
-	lines:          [dynamic]string,
-	actions:        [dynamic]CardAction,
-	is_selected:    bool,
-	is_echo:        bool,
-	is_hovered:     bool,
-	echo_cooldown:  i32,
+	icon:          CardIcon,
+	lines:         [dynamic]string,
+	actions:       [dynamic]CardAction,
+	is_selected:   bool,
+	is_echo:       bool,
+	is_hovered:    bool,
+	echo_cooldown: i32,
 }
 
 CardRect :: struct {
@@ -85,4 +89,73 @@ get_icon_texture :: proc(icon: CardIcon) -> rl.Texture {
 	}
 
 	panic("unhandled CardIcon type")
+}
+
+create_card_bag :: proc() -> [dynamic]Card {
+	bag := make([dynamic]Card)
+
+	append(
+		&bag,
+		Card {
+			icon = .ARROW,
+			lines = [dynamic]string{"Move 1 tile", "forward"},
+			actions = {ActionMove{distance = 1}},
+		},
+	)
+	append(
+		&bag,
+		Card {
+			icon = .ARROW,
+			lines = [dynamic]string{"Move 1 tile", "forward"},
+			actions = {ActionMove{distance = 1}},
+		},
+	)
+	append(
+		&bag,
+		Card {
+			icon = .CLOCKWISE,
+			lines = [dynamic]string{"Rotate right"},
+			actions = {ActionRotate{anti_clockwise = false}},
+		},
+	)
+	append(
+		&bag,
+		Card {
+			icon = .ANTI_CLOCKWISE,
+			lines = [dynamic]string{"Rotate left"},
+			actions = {ActionRotate{anti_clockwise = true}},
+		},
+	)
+
+	return bag
+}
+
+give_end_turn_cards :: proc(queue: ^Queue, player_card_amount: i32) {
+	bag := create_card_bag()
+	defer delete(bag)
+
+	amount_to_give := i32(1)
+	if (len(queue.stack) < 3) {
+		amount_to_give = 3
+	}
+
+	if player_card_amount >= 3 {
+		amount_to_give += 1
+	}
+	if player_card_amount >= 5 {
+		amount_to_give += 2
+	}
+
+	for i := i32(0); i < amount_to_give; i += 1 {
+		random_index := random.int_range(0, len(bag))
+		template := bag[random_index]
+
+		new_card := Card {
+			icon    = template.icon,
+			lines   = slice.clone_to_dynamic(template.lines[:]),
+			actions = slice.clone_to_dynamic(template.actions[:]),
+		}
+
+		append(&queue.stack, new_card)
+	}
 }

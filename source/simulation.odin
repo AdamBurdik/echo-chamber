@@ -13,6 +13,7 @@ CULTIST_SUMMONING_COOLDOWN :: 5
 is_simulation_running := false
 simulation_cooldown := f32(0)
 rotation_streak := 0
+played_card_count: i32 = 0
 
 process_card :: proc(card: ^Card, player: ^Player, board: ^Board, queue: ^Queue) {
 	for action in card.actions {
@@ -49,6 +50,7 @@ process_card :: proc(card: ^Card, player: ^Player, board: ^Board, queue: ^Queue)
 	} else {
 		delete(card.actions)
 		delete(card.lines)
+		played_card_count += 1
 	}
 }
 
@@ -107,7 +109,6 @@ tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 	}
 
 	distance_from_player := get_distance_from_player(player, enemy.coord)
-	log.infof("Distance from player: %d", distance_from_player)
 
 	if distance_from_player > 20 && enemy.summoning_cooldown > 0 {
 		// Cultist is far away from player, and also is on summoning cooldown
@@ -227,6 +228,7 @@ tick_simulation :: proc(queue: ^Queue, player: ^Player, board: ^Board) {
 	if len(queue.selected) < 1 {
 		is_simulation_running = false
 		simulation_cooldown = 0
+		end_turn(queue)
 		return
 	}
 
@@ -256,4 +258,9 @@ run_simulation :: proc(queue: ^Queue) {
 	}
 
 	is_simulation_running = true
+}
+
+end_turn :: proc(queue: ^Queue) {
+	give_end_turn_cards(queue, played_card_count)
+	played_card_count = 0
 }
