@@ -66,6 +66,7 @@ heart_icon_texture: rl.Texture
 plus_icon_texture: rl.Texture
 spikes_icon_texture: rl.Texture
 sword_icon_texture: rl.Texture
+bin_icon_texture: rl.Texture
 
 // Fonts
 tiny5_font: rl.Font
@@ -160,6 +161,7 @@ load_assets :: proc() {
 	plus_icon_texture = load_texture("icons/plus.png")
 	spikes_icon_texture = load_texture("icons/spikes.png")
 	sword_icon_texture = load_texture("icons/sword.png")
+	bin_icon_texture = load_texture("icons/bin.png")
 
 	goblin_idle = load_directional_entity("goblin_idle")
 	cultist_idle = load_directional_entity("cultist_idle")

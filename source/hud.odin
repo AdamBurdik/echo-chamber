@@ -241,7 +241,7 @@ update_hud :: proc(queue: ^Queue) {
 	   ) {
 		begin_button_hovering = true
 
-		if rl.IsMouseButtonReleased(rl.MouseButton.LEFT) {
+		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 			run_simulation(queue)
 		}
 	} else {

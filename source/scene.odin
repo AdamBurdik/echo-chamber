@@ -87,10 +87,10 @@ draw_gameplay_scene :: proc(
 	draw_board(board, player)
 	draw_enemies(board, player)
 
+	draw_queue(queue, gameplay_state)
 	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 
 	draw_player(player)
-	draw_queue(queue, gameplay_state)
 	draw_hud(player)
 }
 

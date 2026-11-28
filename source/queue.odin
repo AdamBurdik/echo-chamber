@@ -74,7 +74,7 @@ get_selected_card_rects :: proc(queue: ^Queue) -> []CardRect {
 
 draw_card :: proc(rect: rl.Rectangle, card: ^Card, gameplay_state: ^GameplayState, index: i32) {
 	color := COLOR_DUST_PURPLE
-	icon_color := COLOR_TERRACOTTA
+	icon_color := COLOR_ROSE
 	if card.is_echo {
 		color = COLOR_ECHO_BG
 		icon_color = COLOR_ECHO_HIGHLIGHT
@@ -148,23 +148,59 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, gameplay_state: ^GameplayStat
 		text_offset_y += 9
 	}
 
-	// Discard strip: shown on hover, and always on the card being dragged vertically
 	is_dragged := gameplay_state.drag_axis == .Vertical && gameplay_state.moved_card_index == index
-	if (card.is_hovered || is_dragged) && !is_simulation_running {
-		if gameplay_state.is_moving_card && gameplay_state.moved_card_index != index {
-			return
-		}
+	render_handle :=
+		(card.is_hovered || is_dragged) &&
+		!is_simulation_running &&
+		!(gameplay_state.is_moving_card && gameplay_state.moved_card_index != index)
 
+	// Discard strip: shown on hover, and always on the card being dragged vertically
+	if render_handle {
 		move_offset := math.min(0, math.max(-rect.width + 5, gameplay_state.moved_distance))
 
-		rl.DrawRectangleRec(
-			{rect.x + rect.width - 5 + move_offset, rect.y, 5, rect.height},
-			rl.ORANGE,
+		handle_x := rect.x + rect.width - 5 + move_offset
+		handle_y := rect.y
+
+		rl.DrawRectangleRec({handle_x, handle_y, 5, rect.height}, COLOR_TERRACOTTA)
+
+		rl.DrawLineEx(
+			{handle_x + 2, handle_y + 6},
+			{handle_x + 2, handle_y + 12},
+			1,
+			COLOR_CHARTREUSE,
+		)
+		rl.DrawLineEx(
+			{handle_x + 4, handle_y + 6},
+			{handle_x + 4, handle_y + 12},
+			1,
+			COLOR_CHARTREUSE,
 		)
 
 		rl.DrawRectangleRec(
 			{rect.x + rect.width + move_offset, rect.y, -move_offset, rect.height},
 			COLOR_RED,
+		)
+
+		rl.DrawTextureEx(
+			bin_icon_texture,
+			{
+				handle_x + 7,
+				handle_y + f32(bin_icon_texture.height) / 2,
+			},
+			0,
+			1,
+			COLOR_DARK_RED,
+		)
+		rl.DrawTextEx(
+			tiny5_font,
+			"discard",
+			{
+				handle_x + 7 + f32(bin_icon_texture.width) + 4,
+				handle_y + f32(bin_icon_texture.height) / 2,
+			},
+			9,
+			0,
+			COLOR_DARK_RED,
 		)
 	}
 }
@@ -186,6 +222,16 @@ dragged_card_rect :: proc(rect: rl.Rectangle, gs: ^GameplayState) -> rl.Rectangl
 }
 
 draw_queue :: proc(queue: ^Queue, gamaplay_state: ^GameplayState) {
+	rl.DrawRectangleRec(
+		{
+			ACTION_QUEUE_ORIGIN.x,
+			ACTION_QUEUE_ORIGIN.y,
+			ACTION_QUEUE_WIDTH,
+			ACTION_QUEUE_HEIGHT,
+		},
+		COLOR_DEEP_NIGHT,
+	)
+
 	// Draw selected cards
 	last_card_rect: rl.Rectangle
 	has_selected_cards := false
