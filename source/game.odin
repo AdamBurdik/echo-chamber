@@ -26,15 +26,15 @@ player: Player
 game_state: GameState
 
 GameState :: struct {
-	scene: Scene,
+	scene:       Scene,
+	scene_state: SceneState,
 }
 
 init :: proc() {
 	init_assets()
 
-	game_state = {
-		scene = .GAMEPLAY,
-	}
+	game_state = {}
+	switch_scene(&game_state, Scene.GAMEPLAY)
 
 	// Initialize systems and other stuff
 	board = create_board()
@@ -73,7 +73,7 @@ init :: proc() {
 			is_hovered = false,
 		},
 	)
-	for i := 0; i < 10; i += 1 {
+	for i := 0; i < 7; i += 1 {
 		add_card_to_action(
 			&queue,
 			Card {
@@ -86,17 +86,6 @@ init :: proc() {
 			},
 		)
 	}
-	add_card_to_action(
-		&queue,
-		Card {
-			icon = .SWORD,
-			lines = [dynamic]string{"Attack forward", "30HP"},
-			actions = {ActionSlash{amount = 30}},
-			is_selected = false,
-			is_echo = false,
-			is_hovered = false,
-		},
-	)
 
 	player = Player {
 		grid_pos         = {0, 0},
@@ -140,15 +129,9 @@ update :: proc() {
 	destRec := rl.Rectangle{0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT}
 	origin := rl.Vector2{0, 0}
 
-	switch game_state.scene {
-	case .MAIN_MENU:
-
-
-	case .GAMEPLAY:
-		update_gameplay_scene(dt, &queue, &player, &board)
-
-	case .DEATH_SCREEN:
-
+	switch &state in &game_state.scene_state {
+	case GameplayState:
+		update_gameplay_scene(dt, &queue, &player, &board, &state)
 	}
 
 	// -- Virtual Drawing --
@@ -156,15 +139,9 @@ update :: proc() {
 	{
 		rl.ClearBackground({0, 0, 0, 255})
 
-		switch game_state.scene {
-		case .MAIN_MENU:
-
-
-		case .GAMEPLAY:
-			draw_gameplay_scene(&queue, &player, &board)
-
-		case .DEATH_SCREEN:
-
+		switch &state in &game_state.scene_state {
+		case GameplayState:
+			draw_gameplay_scene(&queue, &player, &board, &state)
 		}
 	}
 	rl.EndTextureMode()

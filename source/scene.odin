@@ -8,8 +8,52 @@ Scene :: enum {
 	DEATH_SCREEN,
 }
 
-update_gameplay_scene :: proc(dt: f32, queue: ^Queue, player: ^Player, board: ^Board) {
-	update_queue(queue)
+DragAxis :: enum {
+	None, // pressed, but not decided yet (a click if released now)
+	Horizontal, // discard slide
+	Vertical, // reorder
+}
+
+GameplayState :: struct {
+	// Interactive stuff
+	is_moving_card:   bool,
+	moved_card_index: i32,
+	mouse_pos:        rl.Vector2,
+	moved_distance:   f32,
+
+	// Press / drag tracking
+	is_pressing:      bool,
+	press_on_handle:  bool,
+	drag_axis:        DragAxis,
+	grab_offset_y:    f32, // mouse y minus card top at press time
+}
+
+SceneState :: union {
+	GameplayState,
+}
+
+switch_scene :: proc(game_state: ^GameState, scene: Scene) {
+	game_state.scene = scene
+	switch scene {
+	case .MAIN_MENU:
+		game_state.scene_state = {}
+	case .GAMEPLAY:
+		game_state.scene_state = GameplayState {
+			moved_card_index = -1,
+		}
+	case .DEATH_SCREEN:
+		game_state.scene_state = {}
+	}
+}
+
+update_gameplay_scene :: proc(
+	dt: f32,
+	queue: ^Queue,
+	player: ^Player,
+	board: ^Board,
+	gameplay_state: ^GameplayState,
+) {
+	update_queue(queue, gameplay_state)
 	update_player(dt, player, board)
 	update_hud(queue)
 	update_simulation(dt, queue, player, board)
@@ -34,9 +78,10 @@ update_gameplay_scene :: proc(dt: f32, queue: ^Queue, player: ^Player, board: ^B
 }
 
 draw_gameplay_scene :: proc(
-    queue: ^Queue,
-    player: ^Player,
-    board: ^Board,
+	queue: ^Queue,
+	player: ^Player,
+	board: ^Board,
+	gameplay_state: ^GameplayState,
 ) {
 	// TODO: Actually draw backdrop
 	draw_board(board, player)
@@ -45,7 +90,7 @@ draw_gameplay_scene :: proc(
 	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 
 	draw_player(player)
-	draw_queue(queue)
+	draw_queue(queue, gameplay_state)
 	draw_hud(player)
 }
 
