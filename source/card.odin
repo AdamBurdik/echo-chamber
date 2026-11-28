@@ -91,9 +91,26 @@ get_icon_texture :: proc(icon: CardIcon) -> rl.Texture {
 	panic("unhandled CardIcon type")
 }
 
-create_card_bag :: proc() -> [dynamic]Card {
+create_card_bag :: proc(player: ^Player) -> [dynamic]Card {
 	bag := make([dynamic]Card)
 
+
+	append(
+		&bag,
+		Card {
+			icon = .ARROW,
+			lines = [dynamic]string{"Move 1 tile", "forward"},
+			actions = {ActionMove{distance = 1}},
+		},
+	)
+	append(
+		&bag,
+		Card {
+			icon = .ARROW,
+			lines = [dynamic]string{"Move 1 tile", "forward"},
+			actions = {ActionMove{distance = 1}},
+		},
+	)
 	append(
 		&bag,
 		Card {
@@ -126,12 +143,63 @@ create_card_bag :: proc() -> [dynamic]Card {
 			actions = {ActionRotate{anti_clockwise = true}},
 		},
 	)
+	append(
+		&bag,
+		Card {
+			icon = .ANTI_CLOCKWISE,
+			lines = [dynamic]string{"Rotate left"},
+			actions = {ActionRotate{anti_clockwise = true}},
+		},
+	)
 
+	health_pct := f32(player.health / player.max_health)
+
+	if health_pct < 0.8 {
+		append(
+			&bag,
+			Card {
+				icon = .HEART,
+				lines = [dynamic]string{"Instant heal", "25HP"},
+				actions = {ActionInstantHeal{amount = 25}},
+			},
+		)
+	}
+	if health_pct < 0.3 {
+		for i := 0; i < 3; i += 1 {
+			append(
+				&bag,
+				Card {
+					icon = .HEART,
+					lines = [dynamic]string{"Instant heal", "30HP"},
+					actions = {ActionInstantHeal{amount = 30}},
+				},
+			)
+		}
+	}
+
+	append(
+		&bag,
+		Card {
+			icon = .SWORD,
+			lines = [dynamic]string{"Attack forward", "30HP"},
+			actions = {ActionSlash{amount = 30}},
+		},
+	)
+	append(
+		&bag,
+		Card {
+			icon = .SWORD,
+			lines = [dynamic]string{"Attack forward", "25HP"},
+			actions = {ActionSlash{amount = 25}},
+		},
+	)
+
+	shuffle_slice(bag)
 	return bag
 }
 
-give_end_turn_cards :: proc(queue: ^Queue, player_card_amount: i32) {
-	bag := create_card_bag()
+give_end_turn_cards :: proc(queue: ^Queue, player: ^Player, player_card_amount: i32) {
+	bag := create_card_bag(player)
 	defer delete(bag)
 
 	amount_to_give := i32(1)

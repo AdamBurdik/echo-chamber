@@ -228,7 +228,7 @@ tick_simulation :: proc(queue: ^Queue, player: ^Player, board: ^Board) {
 	if len(queue.selected) < 1 {
 		is_simulation_running = false
 		simulation_cooldown = 0
-		end_turn(queue)
+		end_turn(queue, player)
 		return
 	}
 
@@ -260,7 +260,7 @@ run_simulation :: proc(queue: ^Queue) {
 	is_simulation_running = true
 }
 
-end_turn :: proc(queue: ^Queue) {
-	give_end_turn_cards(queue, played_card_count)
+end_turn :: proc(queue: ^Queue, player: ^Player) {
+	give_end_turn_cards(queue, player, played_card_count)
 	played_card_count = 0
 }

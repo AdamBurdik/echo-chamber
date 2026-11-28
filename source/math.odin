@@ -3,6 +3,7 @@ package game
 import "core:log"
 import math "core:math"
 import rl "vendor:raylib"
+import random "core:math/rand"
 
 CardinalDirection :: enum {
 	UP,
@@ -132,4 +133,15 @@ get_tile_from_angle :: proc(start: Coord, angle_rad: f32, distance: f32) -> Coor
 	y2 := f32(y1) + distance * math.sin(angle_rad)
 
 	return {i32(math.round(x2)), i32(math.round(y2))}
+}
+
+shuffle_slice :: proc(arr: [dynamic]$T) {
+    n := len(arr)
+    if n <= 1 do return
+
+    for i := n - 1; i > 0; i -= 1 {
+        j := random.int_max(i + 1)
+        
+        arr[i], arr[j] = arr[j], arr[i]
+    }
 }

@@ -40,63 +40,18 @@ init :: proc() {
 	board = create_board()
 	queue = Queue{}
 
-	add_card_to_action(
-		&queue,
-		Card {
-			icon = .ARROW,
-			lines = [dynamic]string{"Move 1 tile", "forward"},
-			actions = {ActionMove{distance = 1}},
-			is_selected = false,
-			is_echo = true,
-			is_hovered = false,
-		},
-	)
-	add_card_to_action(
-		&queue,
-		Card {
-			icon = .HEART,
-			lines = [dynamic]string{"Instant heal", "25HP"},
-			actions = {ActionInstantHeal{amount = 25}},
-			is_selected = false,
-			is_echo = true,
-			is_hovered = false,
-		},
-	)
-	add_card_to_action(
-		&queue,
-		Card {
-			icon = .CLOCKWISE,
-			lines = [dynamic]string{"Rotate right"},
-			actions = {ActionRotate{anti_clockwise = false}},
-			is_selected = false,
-			is_echo = false,
-			is_hovered = false,
-		},
-	)
-	for i := 0; i < 7; i += 1 {
-		add_card_to_action(
-			&queue,
-			Card {
-				icon = .CLOCKWISE,
-				lines = [dynamic]string{"Rotate right"},
-				actions = {ActionRotate{anti_clockwise = false}},
-				is_selected = false,
-				is_echo = false,
-				is_hovered = false,
-			},
-		)
-	}
-
 	player = Player {
 		grid_pos         = {0, 0},
 		direction        = .DOWN,
 		max_health       = 100,
-		health           = 90,
+		health           = 100,
 		experience       = 50,
 		required_xp      = 150,
 		xp_level         = 2,
 		level_multiplier = 1,
 	}
+
+	give_end_turn_cards(&queue, &player, 10)
 
 	run = true
 	rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
