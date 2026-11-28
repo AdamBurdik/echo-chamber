@@ -53,27 +53,43 @@ update_gameplay_scene :: proc(
 	board: ^Board,
 	gameplay_state: ^GameplayState,
 ) {
-	update_queue(queue, gameplay_state)
-	update_player(dt, player, board)
-	update_hud(queue)
-	update_simulation(dt, queue, player, board)
-	update_enemies(dt, board)
+	if is_level_transitioning {
+		level_transition_t += dt / LEVEL_TRANSITION_DURATION
+		if level_transition_t >= 1 {
+			is_level_transitioning = false
+			level_transition_t = 0
+		}
+		if level_transition_t >= 0.5 {
+			exists, level := get_level(next_level_transtion)
+			load_level_to_board(level, board, player)
+			board.camera_offset = {0, 0}
+			player.hop_y = 0.0
+			player.jump_t = 0.0
+			player.jump_start_offset = {0, 0}
+		}
+	} else {
+		update_queue(queue, gameplay_state)
+		update_player(dt, player, board)
+		update_hud(queue)
+		update_simulation(dt, queue, player, board)
+		update_enemies(dt, board)
 
-	// TODO: Remove
-	if rl.IsKeyReleased(rl.KeyboardKey.W) {
-		jump_player(player, CardinalDirection.UP, 1, board)
-	}
-	if rl.IsKeyReleased(rl.KeyboardKey.S) {
-		jump_player(player, CardinalDirection.DOWN, 1, board)
-	}
-	if rl.IsKeyReleased(rl.KeyboardKey.A) {
-		jump_player(player, CardinalDirection.LEFT, 1, board)
-	}
-	if rl.IsKeyReleased(rl.KeyboardKey.D) {
-		jump_player(player, CardinalDirection.RIGHT, 1, board)
-	}
-	if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
-		slash_player(player, board, 50)
+		// TODO: Remove
+		if rl.IsKeyReleased(rl.KeyboardKey.W) {
+			jump_player(player, CardinalDirection.UP, 1, board)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.S) {
+			jump_player(player, CardinalDirection.DOWN, 1, board)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.A) {
+			jump_player(player, CardinalDirection.LEFT, 1, board)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.D) {
+			jump_player(player, CardinalDirection.RIGHT, 1, board)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
+			slash_player(player, board, 50)
+		}
 	}
 }
 

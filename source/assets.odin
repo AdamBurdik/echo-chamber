@@ -54,6 +54,12 @@ run: bool // Why is run defined here?
 round_cat_texture: rl.Texture
 long_cat_texture: rl.Texture
 empty_tile_texture: rl.Texture
+
+exit_up_tile_texture: rl.Texture
+exit_down_tile_texture: rl.Texture
+exit_left_tile_texture: rl.Texture
+exit_right_tile_texture: rl.Texture
+
 player_idle: DirectionalEntity
 backdrop_texture: rl.Texture
 
@@ -140,6 +146,12 @@ init_assets :: proc() {
 
 load_assets :: proc() {
 	empty_tile_texture = load_texture("tiles/empty.png")
+
+	exit_down_tile_texture = load_texture("tiles/exit_down.png")
+	exit_up_tile_texture = load_texture("tiles/exit_up.png")
+	exit_left_tile_texture = load_texture("tiles/exit_left.png")
+	exit_right_tile_texture = load_texture("tiles/exit_right.png")
+
 	player_idle = load_directional_entity("player_idle")
 	backdrop_texture = load_texture("root/backdrop.png")
 	// tiny5_font = load_font("fonts/tiny5.ttf", 32)
@@ -215,7 +227,6 @@ load_frames :: proc(name: string) -> AnimationFrames {
 
 		img := rl.LoadImageFromMemory(".png", raw_data(data), i32(len(data)))
 		tex := rl.LoadTextureFromImage(img)
-		log.infof("frame %d: tex.id=%d len=%d ptr=%p", i, tex.id, len(data), raw_data(data))
 		append(&frames, tex)
 		rl.UnloadImage(img)
 	}
@@ -231,4 +242,16 @@ load_frames :: proc(name: string) -> AnimationFrames {
 
 get_asset_data :: proc(name: string) -> []u8 {
 	return asset_map[name]
+}
+
+get_tile_texture :: proc(tile_id: i32) -> rl.Texture {
+	switch tile_id {
+	case 0: return empty_tile_texture
+	case 1: return exit_up_tile_texture
+	case 2: return exit_right_tile_texture
+	case 3: return exit_down_tile_texture
+	case 4: return exit_left_tile_texture
+	}
+
+	log.panicf("No tile texture found for %d", tile_id)
 }

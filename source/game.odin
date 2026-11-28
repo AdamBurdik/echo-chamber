@@ -32,6 +32,7 @@ GameState :: struct {
 
 init :: proc() {
 	init_assets()
+	load_level_data()
 
 	game_state = {}
 	switch_scene(&game_state, Scene.GAMEPLAY)
@@ -75,6 +76,9 @@ init :: proc() {
 
 	// 	rl.UnloadImage(long_cat_img)
 	// }
+
+	exists, level := get_level("0")
+	load_level_to_board(level, &board, &player)
 }
 
 update :: proc() {
@@ -92,7 +96,7 @@ update :: proc() {
 	// -- Virtual Drawing --
 	rl.BeginTextureMode(virtual_texture)
 	{
-		rl.ClearBackground({0, 0, 0, 255})
+		rl.ClearBackground(COLOR_VOID)
 
 		switch &state in &game_state.scene_state {
 		case GameplayState:

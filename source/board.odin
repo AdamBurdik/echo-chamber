@@ -37,6 +37,7 @@ Board :: struct {
 
 	// Using raylib vector for camera offset, to make it smoother and not jittery
 	camera_offset: rl.Vector2,
+	level:         Level,
 }
 
 create_board :: proc() -> Board {
@@ -62,48 +63,64 @@ get_surrounding_coords :: proc(center: Coord, radius: i32) -> []Coord {
 	return array
 }
 
-get_tile :: proc(board: ^Board, coord: Coord) -> Tile {
+get_tile :: proc(board: ^Board, coord: Coord) -> (bool, Tile) {
 	tile, exists := board.grid[coord]
 	if exists {
-		return tile
+		return true, tile
 	}
 
-	// TODO: Do some random generation or smth idk
-	tile = Tile{0}
-	board.grid[coord] = tile
+	// // TODO: Do some random generation or smth idk
+	// tile = Tile{0}
+	// board.grid[coord] = tile
 
-	random := random.int32_range(0, 100)
-	type := EnemyType.GOBLIN
+	// random := random.int32_range(0, 100)
+	// type := EnemyType.GOBLIN
 
-	if random <= 1 {
-		type = .CULTIST
-	} else if (random <= 8) {
-		type = .SLIME_FULL
-	} else if (random <= 16) {
-		type = .GOBLIN
-		cultist_spawned = true
-	}
+	// if random <= 1 {
+	// 	type = .CULTIST
+	// } else if (random <= 8) {
+	// 	type = .SLIME_FULL
+	// } else if (random <= 16) {
+	// 	type = .GOBLIN
+	// 	cultist_spawned = true
+	// }
 
-	if (random <= 3) {
-		append(&board.enemies, Enemy{coord = coord, type = type, health = 100, direction = .DOWN, hit_overlay_t = 0})
-	}
+	// if (random <= 3) {
+	// 	append(&board.enemies, Enemy{coord = coord, type = type, health = 100, direction = .DOWN, hit_overlay_t = 0})
+	// }
 
 
-	return tile
+	return false, tile
 }
 
 draw_board :: proc(board: ^Board, player: ^Player) {
 	surrounding := get_surrounding_coords(player.grid_pos, BOARD_RENDER_DISTANCE)
 
 	for coord in surrounding {
-		tile := get_tile(board, coord)
+		exists, tile := get_tile(board, coord)
+		if !exists {
+			continue
+		}
+
 		grid_x := coord.x
 		grid_y := coord.y
 
 		x := BOARD_ORIGIN.x + f32((grid_x - player.grid_pos.x) * TILE_SIZE) + board.camera_offset.x
 		y := BOARD_ORIGIN.y + f32((grid_y - player.grid_pos.y) * TILE_SIZE) + board.camera_offset.y
 
-		rl.DrawTextureEx(empty_tile_texture, {x, y}, 0, 1, rl.WHITE)
+		rl.DrawTextureEx(get_tile_texture(tile.tile_id), {x, y}, 0, 1, rl.WHITE)
+	}
+
+	if is_level_transitioning {
+		if level_transition_t < 0.5 {
+			alpha := map_range(level_transition_t, 0, 0.5, 0, 255)
+
+			rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
+		} else {
+			alpha := map_range(level_transition_t, 0.5, 1, 255, 0)
+
+			rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
+		}
 	}
 }
 

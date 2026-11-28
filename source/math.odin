@@ -112,11 +112,22 @@ get_direction_between :: proc(from, to: Coord) -> CardinalDirection {
 	log.panicf("Coords are not adjacent: from=%v to=%v", from, to)
 }
 
-// Converts value from 0 to 1 to specified range
-map_range :: proc(t: f32, min: f32, max: f32) -> f32 {
-	return min + (t) * (max - min)
+// Converts value from [0, 1] to specified range [min, max]
+_map_range_01 :: proc(t: f32, min: f32, max: f32) -> f32 {
+	return min + t * (max - min)
 }
 
+// Converts value from initial range [in_min, in_max] to target range [out_min, out_max]
+_map_range_bounds :: proc(x, in_min, in_max, out_min, out_max: f32) -> f32 {
+	t := (x - in_min) / (in_max - in_min)
+	return out_min + t * (out_max - out_min)
+}
+
+// 3. Create the procedure group for overloading
+map_range :: proc {
+	_map_range_01,
+	_map_range_bounds,
+}
 // Returns angle in radians
 get_coord_angle :: proc(origin: Coord, other: Coord) -> f32 {
 	dx := f32(other.x - origin.x)

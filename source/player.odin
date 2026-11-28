@@ -125,6 +125,11 @@ update_player :: proc(dt: f32, player: ^Player, board: ^Board) {
 			player.hop_y = 0.0
 			player.jump_t = 0.0
 			player.jump_start_offset = {0, 0}
+			
+			exists, exit := get_level_exit_at(player.target_grid_pos, board)
+			if exists {
+				transition_to_level(board, exit.next_level)
+			}
 		}
 	}
 
