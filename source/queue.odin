@@ -481,8 +481,9 @@ update_drag :: proc(queue: ^Queue, gs: ^GameplayState, mouse_x, mouse_y: f32) {
 	if !rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
 		switch gs.drag_axis {
 		case .None:
-			// A plain click
-			if !in_selected {
+			if in_selected {
+				handle_card_click(queue, &queue.selected[gs.moved_card_index])
+			} else {
 				handle_card_click(queue, &queue.stack[gs.moved_card_index - selected_count])
 			}
 		case .Horizontal:
