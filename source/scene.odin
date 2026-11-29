@@ -116,6 +116,19 @@ draw_gameplay_scene :: proc(
 	draw_enemies(board, player)
 
 	draw_queue(queue, gameplay_state)
+
+	if is_level_transitioning {
+		if level_transition_t < 0.5 {
+			alpha := map_range(level_transition_t, 0, 0.5, 0, 255)
+
+			rl.DrawRectangle(65, 20, 240, 240, rl.Color{0, 0, 0, u8(alpha)})
+		} else {
+			alpha := map_range(level_transition_t, 0.5, 1, 255, 0)
+
+			rl.DrawRectangle(65, 20, 240, 240, rl.Color{0, 0, 0, u8(alpha)})
+		}
+	}
+
 	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 
 	draw_player(player)

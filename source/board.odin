@@ -110,18 +110,6 @@ draw_board :: proc(board: ^Board, player: ^Player) {
 
 		rl.DrawTextureEx(get_tile_texture(tile.tile_id), {x, y}, 0, 1, rl.WHITE)
 	}
-
-	if is_level_transitioning {
-		if level_transition_t < 0.5 {
-			alpha := map_range(level_transition_t, 0, 0.5, 0, 255)
-
-			rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
-		} else {
-			alpha := map_range(level_transition_t, 0.5, 1, 255, 0)
-
-			rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
-		}
-	}
 }
 
 get_path_to_player :: proc(board: ^Board, start: Coord, player: ^Player) -> [dynamic]Coord {
