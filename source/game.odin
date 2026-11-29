@@ -30,12 +30,23 @@ GameState :: struct {
 	scene_state: SceneState,
 }
 
-init :: proc() {
+init :: proc(level_editor_mode: bool = false, level_to_edit: string = "") {
 	init_assets()
 	load_level_data()
 
 	game_state = {}
-	switch_scene(&game_state, Scene.GAMEPLAY)
+	if level_editor_mode {
+		switch_scene(&game_state, .LEVEL_EDITOR)
+		if len(level_to_edit) > 1 {
+			#partial switch &v in &game_state.scene_state {
+			case LevelEditorState:
+				load_level(&v, level_to_edit)
+			case:
+			}
+		}
+	} else {
+		switch_scene(&game_state, .GAMEPLAY)
+	}
 
 	// Initialize systems and other stuff
 	board = create_board()
@@ -79,7 +90,7 @@ init :: proc() {
 	// }
 
 	exists, level := get_level("0")
-	load_level_to_board(level, &board, &player)
+	load_level_to_board(level, &board, &player, "0")
 }
 
 update :: proc() {

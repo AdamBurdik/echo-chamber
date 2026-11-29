@@ -69,7 +69,7 @@ update_gameplay_scene :: proc(
 		}
 		if level_transition_t >= 0.5 {
 			exists, level := get_level(next_level_transtion)
-			load_level_to_board(level, board, player)
+			load_level_to_board(level, board, player, next_level_entrance)
 			board.camera_offset = {0, 0}
 			player.hop_y = 0.0
 			player.jump_t = 0.0

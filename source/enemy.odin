@@ -24,6 +24,7 @@ Enemy :: struct {
 	coord:              Coord,
 	type:               EnemyType,
 	health:             i32,
+	max_health:         i32,
 	direction:          CardinalDirection,
 	is_dead:            bool,
 

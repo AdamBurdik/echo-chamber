@@ -12,12 +12,14 @@ level_map: map[string]Level
 is_level_transitioning := false
 level_transition_t: f32 = 0
 next_level_transtion: string
+next_level_entrance: string
 
 Level :: struct {
-	id:           string,
-	player_spawn: Coord,
-	tiles:        []LevelTile,
-	exits:        []LevelExit,
+	id:        string,
+	tiles:     []LevelTile,
+	exits:     []LevelExit,
+	entrances: []LevelEntrance,
+	entities:  []LevelEntity,
 }
 
 LevelTile :: struct {
@@ -68,10 +70,15 @@ get_level :: proc(id: string) -> (bool, Level) {
 	return exists, level
 }
 
-load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player) {
+load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player, entrance_id: string) {
 	clear(&board.enemies)
 	clear(&board.grid)
-	player.grid_pos = level.player_spawn
+	for entrance in level.entrances {
+		if entrance.id == entrance_id {
+			player.grid_pos = entrance.coord
+			break
+		}
+	}
 
 	board.level = level
 
@@ -81,13 +88,23 @@ load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player) {
 		board.grid[coord] = Tile{level_tile.type}
 	}
 
-	// TODO: Load enemies or smth idk
+	for entity in level.entities {
+		 append(&board.enemies, Enemy{
+			coord = entity.coord,
+			type = entity.type,
+			health = entity.health,
+			max_health = entity.max_health,
+			direction = entity.direction,
+		 })
+	}
 }
 
-transition_to_level :: proc(board: ^Board, next_level: string) {
+transition_to_level :: proc(board: ^Board, next_level: string, entrance_id: string) {
 	is_level_transitioning = true
 	level_transition_t = 0
 	next_level_transtion = next_level
+	next_level_entrance = entrance_id
+
 }
 
 get_level_exit_at :: proc(coord: Coord, board: ^Board) -> (bool, LevelExit) {

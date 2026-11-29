@@ -128,7 +128,7 @@ update_player :: proc(dt: f32, player: ^Player, board: ^Board) {
 			
 			exists, exit := get_level_exit_at(player.target_grid_pos, board)
 			if exists {
-				transition_to_level(board, exit.next_level)
+				transition_to_level(board, exit.next_level, exit.entrance_id)
 			}
 		}
 	}
