@@ -4,3 +4,6 @@
 [submodule "raygui"]
 	path = raygui
 	url = git@github.com:raysan5/raygui.git
+[submodule "deps/orui"]
+	path = deps/orui
+	url = https://github.com/andzdroid/orui.git

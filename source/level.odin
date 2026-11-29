@@ -21,13 +21,28 @@ Level :: struct {
 }
 
 LevelTile :: struct {
-	coord:   Coord,
-	type: i32,
+	coord: Coord,
+	type:  i32,
 }
 
 LevelExit :: struct {
+	id:          string,
+	coord:       Coord,
+	next_level:  string,
+	entrance_id: string,
+}
+
+LevelEntrance :: struct {
+	id:    string,
+	coord: Coord,
+}
+
+LevelEntity :: struct {
 	coord:      Coord,
-	next_level: string,
+	type:       EnemyType,
+	health:     i32,
+	max_health: i32,
+	direction:  CardinalDirection,
 }
 
 load_level_data :: proc() {
@@ -58,7 +73,7 @@ load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player) {
 	clear(&board.grid)
 	player.grid_pos = level.player_spawn
 
-    board.level = level
+	board.level = level
 
 	for level_tile in level.tiles {
 		coord: Coord = {level_tile.coord.x, level_tile.coord.y}
@@ -70,16 +85,16 @@ load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player) {
 }
 
 transition_to_level :: proc(board: ^Board, next_level: string) {
-    is_level_transitioning = true
-    level_transition_t = 0
-    next_level_transtion = next_level
+	is_level_transitioning = true
+	level_transition_t = 0
+	next_level_transtion = next_level
 }
 
 get_level_exit_at :: proc(coord: Coord, board: ^Board) -> (bool, LevelExit) {
 	for exit in board.level.exits {
 		if exit.coord == coord {
-            return true, exit
+			return true, exit
 		}
 	}
-    return false, {}
+	return false, {}
 }

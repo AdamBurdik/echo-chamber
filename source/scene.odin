@@ -6,6 +6,7 @@ Scene :: enum {
 	MAIN_MENU,
 	GAMEPLAY,
 	DEATH_SCREEN,
+	LEVEL_EDITOR,
 }
 
 DragAxis :: enum {
@@ -30,6 +31,7 @@ GameplayState :: struct {
 
 SceneState :: union {
 	GameplayState,
+	LevelEditorState,
 }
 
 switch_scene :: proc(game_state: ^GameState, scene: Scene) {
@@ -43,6 +45,11 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 		}
 	case .DEATH_SCREEN:
 		game_state.scene_state = {}
+	case .LEVEL_EDITOR:
+		game_state.scene_state = LevelEditorState {
+			hovering_tile_selection = -1,
+			selected_tile           = -1,
+		}
 	}
 }
 
@@ -51,6 +58,7 @@ update_gameplay_scene :: proc(
 	queue: ^Queue,
 	player: ^Player,
 	board: ^Board,
+	game_state: ^GameState,
 	gameplay_state: ^GameplayState,
 ) {
 	if is_level_transitioning {
@@ -89,6 +97,10 @@ update_gameplay_scene :: proc(
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
 			slash_player(player, board, 50)
+		}
+
+		if rl.IsKeyReleased(rl.KeyboardKey.F3) {
+			switch_scene(game_state, .LEVEL_EDITOR)
 		}
 	}
 }

@@ -57,6 +57,7 @@ init :: proc() {
 	run = true
 	rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
 	rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Hello! Odin + Raylib on the web __float__")
+	rl.SetExitKey(.KEY_NULL)
 
 	virtual_texture = rl.LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
@@ -90,7 +91,9 @@ update :: proc() {
 
 	switch &state in &game_state.scene_state {
 	case GameplayState:
-		update_gameplay_scene(dt, &queue, &player, &board, &state)
+		update_gameplay_scene(dt, &queue, &player, &board, &game_state, &state)
+	case LevelEditorState:
+		update_level_editor(&state)
 	}
 
 	// -- Virtual Drawing --
@@ -101,6 +104,8 @@ update :: proc() {
 		switch &state in &game_state.scene_state {
 		case GameplayState:
 			draw_gameplay_scene(&queue, &player, &board, &state)
+		case LevelEditorState:
+			draw_level_editor(&state)
 		}
 	}
 	rl.EndTextureMode()
