@@ -125,9 +125,14 @@ get_enemy_at :: proc(board: ^Board, coord: Coord) -> (bool, ^Enemy) {
 	return false, {}
 }
 
-is_tile_walkable :: proc(board	: ^Board, coord: Coord) -> bool {
+is_tile_walkable :: proc(board: ^Board, coord: Coord) -> bool {
 	exists, tile := get_tile(board, coord)
 	if !exists {
+		return false
+	}
+
+	enemy_exists, enemy := get_enemy_at(board, coord)
+	if enemy_exists {
 		return false
 	}
 
