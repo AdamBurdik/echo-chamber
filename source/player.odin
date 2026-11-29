@@ -169,15 +169,20 @@ turn :: proc(player: ^Player, direction: CardinalDirection) {
 jump_player :: proc(player: ^Player, direction: CardinalDirection, amount: i32, board: ^Board) {
 	if player.is_jumping {return}
 
-	turn(player, direction)
 	dir_vector := get_direction_vector(direction)
-
-	old_grid_pos := player.grid_pos
-
-	player.target_grid_pos = Coord {
+	target_grid_pos := Coord {
 		player.grid_pos.x + i32(dir_vector.x) * amount,
 		player.grid_pos.y + i32(dir_vector.y) * amount,
 	}
+
+	if !is_tile_walkable(board, target_grid_pos) {
+		return
+	}
+
+	turn(player, direction)
+
+	old_grid_pos := player.grid_pos
+	player.target_grid_pos = target_grid_pos
 
 	player.grid_pos = player.target_grid_pos
 
