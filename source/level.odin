@@ -1,7 +1,9 @@
 package game
 
+import "base:runtime"
 import "core:encoding/json"
 import "core:log"
+import random "core:math/rand"
 
 LEVEL_TRANSITION_DURATION :: 0.8
 
@@ -20,6 +22,8 @@ Level :: struct {
 	exits:     []LevelExit,
 	entrances: []LevelEntrance,
 	entities:  []LevelEntity,
+	triggers:  []LevelTrigger,
+	spawns:    []LevelSpawn,
 }
 
 LevelTile :: struct {
@@ -45,6 +49,23 @@ LevelEntity :: struct {
 	health:     i32,
 	max_health: i32,
 	direction:  CardinalDirection,
+}
+
+BlockEnemyInstance :: struct {}
+
+LevelTriggerInstance :: union {
+	BlockEnemyInstance,
+}
+
+LevelTrigger :: struct {
+	coord:    Coord,
+	instance: LevelTriggerInstance,
+}
+
+LevelSpawn :: struct {
+	coord:         Coord,
+	possibilities: []EnemyType,
+	chance:        f32,
 }
 
 load_level_data :: proc() {
@@ -89,13 +110,35 @@ load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player, entran
 	}
 
 	for entity in level.entities {
-		 append(&board.enemies, Enemy{
-			coord = entity.coord,
-			type = entity.type,
-			health = entity.health,
-			max_health = entity.max_health,
-			direction = entity.direction,
-		 })
+		append(
+			&board.enemies,
+			Enemy {
+				coord = entity.coord,
+				type = entity.type,
+				health = entity.health,
+				max_health = entity.max_health,
+				direction = entity.direction,
+			},
+		)
+	}
+
+	for spawn in level.spawns {
+		chance_pct := i32(spawn.chance * 100)
+
+		if chance_pct >= random.int32_range(0, 100) {
+			random_index := random.int_range(0, len(spawn.possibilities))
+			enemy_type := spawn.possibilities[random_index]
+			append(
+				&board.enemies,
+				Enemy {
+					coord = spawn.coord,
+					type = enemy_type,
+					health = 100, // TODO: define health, max_health and direction
+					max_health = 100,
+					direction = .DOWN,
+				},
+			)
+		}
 	}
 }
 
@@ -114,4 +157,18 @@ get_level_exit_at :: proc(coord: Coord, board: ^Board) -> (bool, LevelExit) {
 		}
 	}
 	return false, {}
+}
+
+get_triggers_at :: proc(
+	coord: Coord,
+	level: ^Level,
+	allocator: runtime.Allocator = context.temp_allocator,
+) -> [dynamic]LevelTrigger {
+	all := make([dynamic]LevelTrigger, allocator)
+
+	for trigger in level.triggers {
+		append(&all, trigger)
+	}
+
+	return all
 }

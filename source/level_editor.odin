@@ -4,6 +4,7 @@ import "core:encoding/json"
 import "core:fmt"
 import "core:log"
 import "core:math"
+import "core:slice"
 import "core:strconv"
 import "core:strings"
 import rl "vendor:raylib"
@@ -15,17 +16,22 @@ TILE_SELECTION_GAP: i32 : 3
 
 ENEMY_MARGIN_TOP: f32 : 100
 
-SPECIAL_MARGIN_TOP: f32 : 220
+SPECIAL_MARGIN_TOP: f32 : 150
 SPECIAL_BUTTON_WIDTH: f32 : 90
 SPECIAL_BUTTON_HEIGHT: f32 : 20
+
+BROWSER_ROWS :: 8
+BROWSER_ROW_HEIGHT: f32 : 14
 
 SpecialTool :: enum {
 	None,
 	Entrance,
 	Exit,
+	BlockTrigger,
+	Spawn,
 }
 
-SPECIAL_TOOLS :: [2]SpecialTool{.Entrance, .Exit}
+SPECIAL_TOOLS :: [4]SpecialTool{.Entrance, .Exit, .BlockTrigger, .Spawn}
 
 PromptKind :: enum {
 	None,
@@ -33,6 +39,7 @@ PromptKind :: enum {
 	Exit,
 	Enemy,
 	Saving,
+	Spawn,
 }
 
 PromptField :: struct {
@@ -49,12 +56,23 @@ Prompt :: struct {
 	count:          int,
 	current:        int,
 	with_direction: bool,
+	with_picker:    bool,
+	enemy_picks:    [EnemyType]bool,
 	deletable:      bool,
 	enemy_type:     EnemyType,
 	direction:      CardinalDirection,
 }
 
+LevelBrowser :: struct {
+	active: bool,
+	scroll: int,
+}
+
 LevelEditorState :: struct {
+	working_directory:       string,
+	current_level:           string,
+	levels:                  [dynamic]string,
+	browser:                 LevelBrowser,
 	is_placing_tiles:        bool,
 	hovering_tile_selection: i32,
 	selected_tile:           i32,
@@ -70,6 +88,7 @@ LevelEditorState :: struct {
 	// Special
 	entrances:               map[Coord]LevelEntrance,
 	exits:                   map[Coord]LevelExit,
+	spawns:                  map[Coord]LevelSpawn,
 	special_tool:            SpecialTool,
 	prompt:                  Prompt,
 
@@ -78,25 +97,26 @@ LevelEditorState :: struct {
 	is_moving_camera:        bool,
 	moving_mouse_pos:        rl.Vector2,
 	is_saving_level:         bool,
+
+	// Trigers
+	triggers:                [dynamic]LevelTrigger,
 }
 
-load_level :: proc(state: ^LevelEditorState, path: string) {
+load_level :: proc(state: ^LevelEditorState, path: string) -> bool {
 	data, ok := read_entire_file(path, context.temp_allocator)
 	if !ok {
 		log.errorf("Failed to read level file: %s", path)
-		return
+		return false
 	}
 
 	level: Level
 	err := json.unmarshal(data, &level)
 	if err != nil {
-		log.panicf("Failed to parse level data: %v", err)
+		log.errorf("Failed to parse level data: %v", err)
+		return false
 	}
 
-	clear(&state.tiles)
-	clear(&state.entities)
-	clear(&state.entrances)
-	clear(&state.exits)
+	clear_level(state)
 
 	for tile in level.tiles {
 		state.tiles[tile.coord] = Tile{tile.type}
@@ -110,8 +130,74 @@ load_level :: proc(state: ^LevelEditorState, path: string) {
 	for exit in level.exits {
 		state.exits[exit.coord] = exit
 	}
+	for trigger in level.triggers {
+		append(&state.triggers, trigger)
+	}
+	for spawn in level.spawns {
+		state.spawns[spawn.coord] = spawn
+	}
 
 	state.camera_offset = {}
+	return true
+}
+
+level_path :: proc(state: ^LevelEditorState, id: string) -> string {
+	if state.working_directory == "" {
+		return fmt.tprintf("%s.json", id)
+	}
+	return fmt.tprintf("%s/%s.json", state.working_directory, id)
+}
+
+refresh_levels :: proc(state: ^LevelEditorState) {
+	for name in state.levels {
+		delete(name)
+	}
+	clear(&state.levels)
+
+	if state.working_directory == "" {
+		return
+	}
+
+	dir := strings.clone_to_cstring(state.working_directory, context.temp_allocator)
+	files := rl.LoadDirectoryFilesEx(dir, ".json", false)
+	defer rl.UnloadDirectoryFiles(files)
+
+	for i in 0 ..< int(files.count) {
+		name := rl.GetFileNameWithoutExt(files.paths[i])
+		append(&state.levels, strings.clone_from_cstring(name))
+	}
+	slice.sort(state.levels[:])
+}
+
+clear_level :: proc(state: ^LevelEditorState) {
+	clear(&state.tiles)
+	clear(&state.entities)
+	clear(&state.entrances)
+	clear(&state.exits)
+	clear(&state.spawns)
+	clear(&state.triggers)
+}
+
+new_level :: proc(state: ^LevelEditorState) {
+	clear_level(state)
+	delete(state.current_level)
+	state.current_level = ""
+	state.camera_offset = {}
+}
+
+open_level :: proc(state: ^LevelEditorState, id: string) {
+	if !load_level(state, level_path(state, id)) {
+		return
+	}
+	delete(state.current_level)
+	state.current_level = strings.clone(id)
+}
+
+open_browser :: proc(state: ^LevelEditorState) {
+	refresh_levels(state)
+	state.browser = {
+		active = true,
+	}
 }
 
 clear_selection :: proc(state: ^LevelEditorState) {
@@ -130,12 +216,40 @@ special_button_rect :: proc(i: int) -> rl.Rectangle {
 	}
 }
 
+levels_button_rect :: proc() -> rl.Rectangle {
+	return {TILE_SELECTION_MARGIN_LEFT, 245, SPECIAL_BUTTON_WIDTH, SPECIAL_BUTTON_HEIGHT}
+}
+
+browser_box :: proc() -> rl.Rectangle {
+	return {VIRTUAL_WIDTH / 2 - 110, VIRTUAL_HEIGHT / 2 - 90, 220, 180}
+}
+
+browser_row_rect :: proc(i: int) -> rl.Rectangle {
+	box := browser_box()
+	return {
+		box.x + 6,
+		box.y + 30 + f32(i) * BROWSER_ROW_HEIGHT,
+		box.width - 18,
+		BROWSER_ROW_HEIGHT - 1,
+	}
+}
+
+browser_button_rect :: proc(i: int) -> rl.Rectangle {
+	box := browser_box()
+	width := (box.width - 12 - 12) / 4
+	return {box.x + 6 + f32(i) * (width + 4), box.y + box.height - 24, width, 18}
+}
+
 special_tool_name :: proc(tool: SpecialTool) -> cstring {
 	switch tool {
 	case .Entrance:
 		return "Entrance"
 	case .Exit:
 		return "Exit"
+	case .BlockTrigger:
+		return "Block"
+	case .Spawn:
+		return "Spawn"
 	case .None:
 		return ""
 	}
@@ -162,8 +276,8 @@ field_text :: proc(field: ^PromptField) -> string {
 	return string(field.buf[:field.len])
 }
 
-set_field :: proc(field: ^PromptField, value: i32) {
-	text := fmt.bprintf(field.buf[:], "%d", value)
+set_field :: proc(field: ^PromptField, value: any) {
+	text := fmt.bprintf(field.buf[:], "%v", value)
 	field.len = len(text)
 }
 
@@ -175,11 +289,44 @@ parse_field :: proc(field: ^PromptField) -> i32 {
 	return i32(value)
 }
 
+parse_chance :: proc(field: ^PromptField) -> f32 {
+	value, ok := strconv.parse_f32(field_text(field))
+	if !ok {
+		return 1
+	}
+	return clamp(value, 0, 1)
+}
+
 set_labels :: proc(p: ^Prompt, labels: ..string) {
 	p.count = len(labels)
 	for label, i in labels {
 		p.fields[i].label = label
 	}
+}
+
+add_block_trigger :: proc(state: ^LevelEditorState, coord: Coord) {
+	for trigger in state.triggers {
+		if _, ok := trigger.instance.(BlockEnemyInstance); ok && trigger.coord == coord {
+			return
+		}
+	}
+	append(&state.triggers, LevelTrigger{coord = coord, instance = BlockEnemyInstance{}})
+}
+
+remove_triggers_at :: proc(state: ^LevelEditorState, coord: Coord) {
+	for i := len(state.triggers) - 1; i >= 0; i -= 1 {
+		if state.triggers[i].coord == coord {
+			unordered_remove(&state.triggers, i)
+		}
+	}
+}
+
+trigger_label :: proc(trigger: LevelTrigger) -> string {
+	switch _ in trigger.instance {
+	case BlockEnemyInstance:
+		return "Block"
+	}
+	return ""
 }
 
 open_prompt :: proc(state: ^LevelEditorState, kind: PromptKind, coord := Coord{}) {
@@ -202,6 +349,10 @@ open_prompt :: proc(state: ^LevelEditorState, kind: PromptKind, coord := Coord{}
 		p.enemy_type = EnemyType(state.selected_enemy)
 	case .Saving:
 		set_labels(p, "Level name")
+	case .Spawn:
+		set_labels(p, "Spawn chance (0-1)")
+		p.with_picker = true
+		set_field(&p.fields[0], 1)
 	case .None:
 	}
 
@@ -229,7 +380,9 @@ placement_prompt :: proc(state: ^LevelEditorState) -> PromptKind {
 		return .Entrance
 	case .Exit:
 		return .Exit
-	case .None:
+	case .Spawn:
+		return .Spawn
+	case .None, .BlockTrigger:
 	}
 	return .None
 }
@@ -259,6 +412,20 @@ submit_prompt :: proc(state: ^LevelEditorState) {
 			direction  = p.direction,
 		}
 		state.enemy_direction = p.direction
+	case .Spawn:
+		possibilities := make([dynamic]EnemyType)
+		for enemy in EnemyType {
+			if p.enemy_picks[enemy] {
+				append(&possibilities, enemy)
+			}
+		}
+		if len(possibilities) > 0 {
+			state.spawns[p.coord] = LevelSpawn {
+				coord         = p.coord,
+				possibilities = possibilities[:],
+				chance        = parse_chance(&p.fields[0]),
+			}
+		}
 	case .Saving:
 		save_level(state, field_text(&p.fields[0]))
 	case .None:
@@ -277,7 +444,7 @@ delete_prompt_target :: proc(state: ^LevelEditorState) {
 		delete_key(&state.exits, p.coord)
 	case .Enemy:
 		delete_key(&state.entities, p.coord)
-	case .Saving, .None:
+	case .Saving, .Spawn, .None:
 	}
 
 	p.active = false
@@ -287,6 +454,9 @@ prompt_box :: proc(p: ^Prompt) -> rl.Rectangle {
 	height := f32(p.count) * 26 + 10
 	if p.with_direction {
 		height += 26
+	}
+	if p.with_picker {
+		height += f32(TILE_SIZE) + 16
 	}
 	if p.deletable {
 		height += 22
@@ -299,6 +469,12 @@ direction_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	n := len(CardinalDirection)
 	width := (box.width - 12 - f32(n - 1) * 2) / f32(n)
 	return {box.x + 6 + f32(i) * (width + 2), box.y + 6 + f32(p.count) * 26 + 12, width, 14}
+}
+
+enemy_pick_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
+	box := prompt_box(p)
+	size := f32(TILE_SIZE)
+	return {box.x + 6 + f32(i) * (size + 3), box.y + 6 + f32(p.count) * 26 + 12, size, size}
 }
 
 delete_rect :: proc(p: ^Prompt) -> rl.Rectangle {
@@ -322,6 +498,14 @@ update_prompt :: proc(state: ^LevelEditorState) {
 			for i in 0 ..< len(CardinalDirection) {
 				if rl.CheckCollisionPointRec(mouse, direction_rect(p, i)) {
 					p.direction = CardinalDirection(i)
+				}
+			}
+		}
+
+		if p.with_picker {
+			for enemy in EnemyType {
+				if rl.CheckCollisionPointRec(mouse, enemy_pick_rect(p, int(enemy))) {
+					p.enemy_picks[enemy] = !p.enemy_picks[enemy]
 				}
 			}
 		}
@@ -413,6 +597,34 @@ prompt_ui :: proc(p: ^Prompt) {
 		}
 	}
 
+	if p.with_picker {
+		rl.DrawText(
+			"Enemies",
+			i32(box.x) + 6,
+			i32(box.y) + 6 + i32(p.count) * 26,
+			10,
+			rl.LIGHTGRAY,
+		)
+		for enemy in EnemyType {
+			rect := enemy_pick_rect(p, int(enemy))
+			texture := enemy_preview_texture(int(enemy))
+			pos := rl.Vector2 {
+				rect.x + (rect.width - f32(texture.width)) / 2,
+				rect.y + (rect.height - f32(texture.height)) / 2,
+			}
+
+			rl.DrawRectangleRec(rect, rl.GRAY)
+			rl.DrawTextureEx(texture, pos, 0, 1, rl.WHITE)
+
+			if rl.CheckCollisionPointRec(mouse, rect) {
+				rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
+			}
+			if p.enemy_picks[enemy] {
+				rl.DrawRectangleLinesEx(rect, 1, rl.RED)
+			}
+		}
+	}
+
 	if p.deletable {
 		rect := delete_rect(p)
 		rl.DrawRectangleRec(rect, rl.MAROON)
@@ -423,9 +635,143 @@ prompt_ui :: proc(p: ^Prompt) {
 	}
 }
 
+open_save_prompt :: proc(state: ^LevelEditorState) {
+	open_prompt(state, .Saving)
+	set_field(&state.prompt.fields[0], state.current_level)
+}
+
+update_browser :: proc(state: ^LevelEditorState) {
+	b := &state.browser
+
+	if rl.IsKeyPressed(rl.KeyboardKey.ESCAPE) {
+		b.active = false
+		return
+	}
+
+	max_scroll := max(len(state.levels) - BROWSER_ROWS, 0)
+	b.scroll = clamp(b.scroll - int(math.sign(rl.GetMouseWheelMove())), 0, max_scroll)
+
+	if !rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+		return
+	}
+
+	mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
+
+	for i in 0 ..< BROWSER_ROWS {
+		index := b.scroll + i
+		if index >= len(state.levels) {
+			break
+		}
+		if rl.CheckCollisionPointRec(mouse, browser_row_rect(i)) {
+			open_level(state, state.levels[index])
+			b.active = false
+			return
+		}
+	}
+
+	if rl.CheckCollisionPointRec(mouse, browser_button_rect(0)) {
+		new_level(state)
+		b.active = false
+	}
+	if rl.CheckCollisionPointRec(mouse, browser_button_rect(1)) && state.current_level != "" {
+		save_level(state, state.current_level)
+	}
+	if rl.CheckCollisionPointRec(mouse, browser_button_rect(2)) {
+		b.active = false
+		open_save_prompt(state)
+	}
+	if rl.CheckCollisionPointRec(mouse, browser_button_rect(3)) {
+		b.active = false
+	}
+}
+
+browser_ui :: proc(state: ^LevelEditorState) {
+	b := &state.browser
+
+	rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Fade(rl.BLACK, 0.5))
+
+	box := browser_box()
+	rl.DrawRectangleRec(box, rl.DARKGRAY)
+	rl.DrawRectangleLinesEx(box, 1, rl.WHITE)
+
+	mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
+
+	rl.DrawText("Levels", i32(box.x) + 6, i32(box.y) + 6, 10, rl.WHITE)
+
+	dir := "no working directory"
+	if state.working_directory != "" {
+		dir = state.working_directory
+	}
+	if len(dir) > 36 {
+		dir = dir[len(dir) - 36:]
+	}
+	rl.DrawText(fmt.ctprintf("%s", dir), i32(box.x) + 6, i32(box.y) + 18, 8, rl.LIGHTGRAY)
+
+	if len(state.levels) == 0 {
+		rl.DrawText("No levels found", i32(box.x) + 6, i32(box.y) + 34, 8, rl.LIGHTGRAY)
+	}
+
+	for i in 0 ..< BROWSER_ROWS {
+		index := b.scroll + i
+		if index >= len(state.levels) {
+			break
+		}
+
+		name := state.levels[index]
+		rect := browser_row_rect(i)
+
+		if state.current_level == name {
+			rl.DrawRectangleRec(rect, rl.DARKBLUE)
+		}
+		if rl.CheckCollisionPointRec(mouse, rect) {
+			rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
+		}
+
+		text := strings.clone_to_cstring(name, allocator = context.temp_allocator)
+		rl.DrawText(text, i32(rect.x) + 4, i32(rect.y) + 2, 10, rl.WHITE)
+	}
+
+	if len(state.levels) > BROWSER_ROWS {
+		track_height := f32(BROWSER_ROWS) * BROWSER_ROW_HEIGHT
+		thumb_height := track_height * f32(BROWSER_ROWS) / f32(len(state.levels))
+		scrollable := f32(len(state.levels) - BROWSER_ROWS)
+		thumb_y := box.y + 30 + (track_height - thumb_height) * f32(b.scroll) / scrollable
+		rl.DrawRectangle(
+			i32(box.x + box.width) - 8,
+			i32(thumb_y),
+			2,
+			i32(thumb_height),
+			rl.LIGHTGRAY,
+		)
+	}
+
+	labels := [4]cstring{"New", "Save", "Save as", "Close"}
+	for label, i in labels {
+		rect := browser_button_rect(i)
+		disabled := i == 1 && state.current_level == ""
+
+		rl.DrawRectangleRec(rect, rl.Fade(rl.GRAY, disabled ? 0.4 : 1))
+		rl.DrawText(
+			label,
+			i32(rect.x + rect.width / 2) - rl.MeasureText(label, 10) / 2,
+			i32(rect.y) + 4,
+			10,
+			rl.WHITE,
+		)
+
+		if !disabled && rl.CheckCollisionPointRec(mouse, rect) {
+			rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
+		}
+	}
+}
+
 update_level_editor :: proc(state: ^LevelEditorState) {
 	if state.prompt.active {
 		update_prompt(state)
+		return
+	}
+	if state.browser.active {
+		update_browser(state)
 		return
 	}
 
@@ -441,7 +787,15 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 		}
 
 		if rl.IsKeyPressed(rl.KeyboardKey.S) {
-			open_prompt(state, .Saving)
+			open_save_prompt(state)
+		}
+
+		if rl.IsKeyPressed(rl.KeyboardKey.O) {
+			open_browser(state)
+		}
+
+		if rl.IsKeyPressed(rl.KeyboardKey.N) {
+			new_level(state)
 		}
 	}
 
@@ -477,11 +831,9 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 			return
 		}
 
-		// needs_prompt := state.is_placing_enemies || state.special_tool != .None
-		// if needs_prompt && rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
-		// 	open_prompt(state, coord)
-		// 	return
-		// }
+		if state.special_tool == .BlockTrigger && rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
+			add_block_trigger(state, coord)
+		}
 
 		if state.is_placing_enemies && rl.IsMouseButtonPressed(rl.MouseButton.RIGHT) {
 			if entity, ok := state.entities[coord]; ok {
@@ -494,9 +846,15 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 			if state.is_placing_tiles {
 				delete_key(&state.tiles, coord)
 			}
-			if state.special_tool != .None {
+			switch state.special_tool {
+			case .Entrance, .Exit:
 				delete_key(&state.entrances, coord)
 				delete_key(&state.exits, coord)
+			case .BlockTrigger:
+				remove_triggers_at(state, coord)
+			case .Spawn:
+				delete_key(&state.spawns, coord)
+			case .None:
 			}
 		}
 	}
@@ -556,6 +914,12 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 			}
 		}
 	}
+
+	if rl.CheckCollisionPointRec({mouse_x, mouse_y}, levels_button_rect()) {
+		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+			open_browser(state)
+		}
+	}
 }
 
 draw_special_tile :: proc(coord: Coord, offset: rl.Vector2, label: string, color: rl.Color) {
@@ -564,7 +928,13 @@ draw_special_tile :: proc(coord: Coord, offset: rl.Vector2, label: string, color
 
 	rl.DrawRectangle(x, y, TILE_SIZE, TILE_SIZE, rl.Fade(color, 0.5))
 	rl.DrawRectangleLines(x, y, TILE_SIZE, TILE_SIZE, color)
-	rl.DrawText(strings.clone_to_cstring(label, allocator = context.temp_allocator), x + 2, y + 2, 8, rl.WHITE)
+	rl.DrawText(
+		strings.clone_to_cstring(label, allocator = context.temp_allocator),
+		x + 2,
+		y + 2,
+		8,
+		rl.WHITE,
+	)
 }
 
 draw_level_editor :: proc(state: ^LevelEditorState) {
@@ -588,6 +958,13 @@ draw_level_editor :: proc(state: ^LevelEditorState) {
 	}
 	for coord, exit in state.exits {
 		draw_special_tile(coord, state.camera_offset, exit.next_level, rl.SKYBLUE)
+	}
+	for trigger in state.triggers {
+		draw_special_tile(trigger.coord, state.camera_offset, trigger_label(trigger), rl.YELLOW)
+	}
+	for coord, spawn in state.spawns {
+		label := fmt.tprintf("S %d%%", i32(spawn.chance * 100))
+		draw_special_tile(coord, state.camera_offset, label, rl.PURPLE)
 	}
 
 	for coord, entity in state.entities {
@@ -674,6 +1051,17 @@ draw_level_editor :: proc(state: ^LevelEditorState) {
 		}
 	}
 
+	levels_rect := levels_button_rect()
+	rl.DrawRectangleRec(levels_rect, rl.DARKGRAY)
+	rl.DrawText("Levels", i32(levels_rect.x) + 4, i32(levels_rect.y) + 5, 10, rl.WHITE)
+	if rl.CheckCollisionPointRec(mouse, levels_rect) {
+		rl.DrawRectangleLinesEx(levels_rect, 1, rl.ORANGE)
+	}
+
+	if state.browser.active {
+		browser_ui(state)
+	}
+
 	if state.prompt.active {
 		prompt_ui(&state.prompt)
 	}
@@ -690,6 +1078,10 @@ map_values :: proc(m: map[Coord]$T) -> []T {
 }
 
 save_level :: proc(state: ^LevelEditorState, id: string) {
+	if id == "" {
+		return
+	}
+
 	tiles := make([]LevelTile, len(state.tiles), context.temp_allocator)
 	i := 0
 	for coord, tile in state.tiles {
@@ -703,6 +1095,8 @@ save_level :: proc(state: ^LevelEditorState, id: string) {
 		exits     = map_values(state.exits),
 		entrances = map_values(state.entrances),
 		entities  = map_values(state.entities),
+		triggers  = state.triggers[:],
+		spawns    = map_values(state.spawns),
 	}
 
 	data, err := json.marshal(level, {pretty = true}, context.temp_allocator)
@@ -711,10 +1105,16 @@ save_level :: proc(state: ^LevelEditorState, id: string) {
 		return
 	}
 
-	filename := fmt.tprintf("%s.json", id)
+	filename := level_path(state, id)
 	if !write_entire_file(filename, data) {
 		log.errorf("Failed to write level file: %s", filename)
 		return
 	}
 	log.infof("Level %s saved to %s", id, filename)
+
+	if state.current_level != id {
+		delete(state.current_level)
+		state.current_level = strings.clone(id)
+	}
+	refresh_levels(state)
 }

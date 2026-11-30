@@ -4,6 +4,7 @@ package game
 
 import "core:c"
 import "core:fmt"
+import "core:log"
 import "core:strings"
 import rl "vendor:raylib"
 
@@ -30,19 +31,24 @@ GameState :: struct {
 	scene_state: SceneState,
 }
 
-init :: proc(level_editor_mode: bool = false, level_to_edit: string = "") {
+init :: proc(
+	level_editor_mode: bool = false,
+	level_to_edit: string = "",
+	editor_working_dir: string = "",
+) {
 	init_assets()
 	load_level_data()
 
 	game_state = {}
 	if level_editor_mode {
 		switch_scene(&game_state, .LEVEL_EDITOR)
-		if len(level_to_edit) > 1 {
-			#partial switch &v in &game_state.scene_state {
-			case LevelEditorState:
-				load_level(&v, level_to_edit)
-			case:
+		#partial switch &v in &game_state.scene_state {
+		case LevelEditorState:
+			v.working_directory = editor_working_dir
+			if len(level_to_edit) > 0 {
+				open_level(&v, level_to_edit)
 			}
+		case:
 		}
 	} else {
 		switch_scene(&game_state, .GAMEPLAY)

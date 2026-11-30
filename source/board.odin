@@ -101,7 +101,7 @@ get_enemy_at :: proc(board: ^Board, coord: Coord) -> (bool, ^Enemy) {
 	return false, {}
 }
 
-is_tile_walkable :: proc(board: ^Board, coord: Coord) -> bool {
+is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -> bool {
 	exists, tile := get_tile(board, coord)
 	if !exists {
 		return false
@@ -110,6 +110,16 @@ is_tile_walkable :: proc(board: ^Board, coord: Coord) -> bool {
 	enemy_exists, enemy := get_enemy_at(board, coord)
 	if enemy_exists {
 		return false
+	}
+
+	if !is_player {
+		triggers := get_triggers_at(coord, &board.level)
+		for trigger in triggers {
+			switch v in trigger.instance {
+			case BlockEnemyInstance:
+				return false
+			}
+		}
 	}
 
 	return true
