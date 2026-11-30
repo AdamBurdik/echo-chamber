@@ -80,7 +80,7 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 
 		// Check all surrounding neighbors
 		for surrounding in get_surrounding_tiles(current.coord) {
-			if !is_valid_and_walkable(board, surrounding) do continue
+			if !is_tile_walkable(board, surrounding) do continue
 
 			// If already explored, skip
 			if surrounding in explored_tiles {
@@ -147,12 +147,6 @@ get_lowest_f_cost_tile :: proc(searched_tiles: ^map[Coord]SearchTile) -> ^Search
 	}
 
 	return lowest
-}
-
-is_valid_and_walkable :: proc(board: ^Board, coord: Coord) -> bool {
-    // TODO: Check if surrounding is walkable
-	exists, _ := get_enemy_at(board, coord)
-    return !exists
 }
 
 get_distance_from_player :: proc(player: ^Player, coord: Coord) -> i32 {
