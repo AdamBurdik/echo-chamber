@@ -19,9 +19,6 @@ BOARD_ORIGIN :: rl.Vector2 {
 	138,
 }
 
-// TODO: Remove this
-cultist_spawned := false
-
 Coord :: struct {
 	x: i32,
 	y: i32,
@@ -68,27 +65,6 @@ get_tile :: proc(board: ^Board, coord: Coord) -> (bool, Tile) {
 	if exists {
 		return true, tile
 	}
-
-	// // TODO: Do some random generation or smth idk
-	// tile = Tile{0}
-	// board.grid[coord] = tile
-
-	// random := random.int32_range(0, 100)
-	// type := EnemyType.GOBLIN
-
-	// if random <= 1 {
-	// 	type = .CULTIST
-	// } else if (random <= 8) {
-	// 	type = .SLIME_FULL
-	// } else if (random <= 16) {
-	// 	type = .GOBLIN
-	// 	cultist_spawned = true
-	// }
-
-	// if (random <= 3) {
-	// 	append(&board.enemies, Enemy{coord = coord, type = type, health = 100, direction = .DOWN, hit_overlay_t = 0})
-	// }
-
 
 	return false, tile
 }

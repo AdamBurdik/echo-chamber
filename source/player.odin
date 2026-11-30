@@ -93,7 +93,7 @@ draw_player :: proc(player: ^Player) {
 	}
 
 	if player.message_cooldown_t > 0 {
-		text := strings.clone_to_cstring(player.message, context.temp_allocator)
+		text := strings.clone_to_cstring(player.message, allocator = context.temp_allocator)
 
 		text_size := rl.MeasureTextEx(tiny5_font, text, 9, 0)
 

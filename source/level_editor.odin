@@ -372,8 +372,8 @@ prompt_ui :: proc(p: ^Prompt) {
 		x := i32(box.x) + 6
 		y := i32(box.y) + 6 + i32(i) * 26
 
-		label := strings.clone_to_cstring(field.label, context.temp_allocator)
-		text := strings.clone_to_cstring(field_text(field), context.temp_allocator)
+		label := strings.clone_to_cstring(field.label, allocator = context.temp_allocator)
+		text := strings.clone_to_cstring(field_text(field), allocator = context.temp_allocator)
 
 		rl.DrawText(label, x, y, 10, rl.LIGHTGRAY)
 		rl.DrawText(text, x, y + 11, 10, rl.WHITE)
@@ -564,7 +564,7 @@ draw_special_tile :: proc(coord: Coord, offset: rl.Vector2, label: string, color
 
 	rl.DrawRectangle(x, y, TILE_SIZE, TILE_SIZE, rl.Fade(color, 0.5))
 	rl.DrawRectangleLines(x, y, TILE_SIZE, TILE_SIZE, color)
-	rl.DrawText(strings.clone_to_cstring(label, context.temp_allocator), x + 2, y + 2, 8, rl.WHITE)
+	rl.DrawText(strings.clone_to_cstring(label, allocator = context.temp_allocator), x + 2, y + 2, 8, rl.WHITE)
 }
 
 draw_level_editor :: proc(state: ^LevelEditorState) {

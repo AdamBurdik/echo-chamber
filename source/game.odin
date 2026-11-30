@@ -130,6 +130,7 @@ update :: proc() {
 		rl.DrawText(
 			strings.clone_to_cstring(
 				fmt.tprintf("Player pos: %d; %d", player.grid_pos.x, player.grid_pos.y),
+				allocator = context.temp_allocator,
 			),
 			10,
 			10,

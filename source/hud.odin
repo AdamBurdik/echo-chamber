@@ -21,7 +21,7 @@ begin_button_hovering := false
 draw_player_health_bar :: proc(player: ^Player) {
 	heatlh_text := strings.clone_to_cstring(
 		fmt.tprintf("%d HP", player.health),
-		context.temp_allocator,
+		allocator = context.temp_allocator,
 	)
 
 	rl.DrawTextEx(tiny5_font, heatlh_text, {11, 56}, 9, 0, COLOR_RED)
@@ -101,14 +101,14 @@ draw_player_health_bar :: proc(player: ^Player) {
 draw_player_xp_bar :: proc(player: ^Player) {
 	xp_text := strings.clone_to_cstring(
 		fmt.tprintf("%d XP", player.experience),
-		context.temp_allocator,
+		allocator = context.temp_allocator,
 	)
 
 	rl.DrawTextEx(tiny5_font, xp_text, {11, PLAYER_XP_BAR_ORIGIN.y + 6}, 9, 0, COLOR_ECHO_HIGHLIGHT)
 
 	rl.DrawTextEx(
 		tiny5_font,
-		strings.clone_to_cstring(fmt.tprintf("%3d", player.xp_level), context.temp_allocator),
+		strings.clone_to_cstring(fmt.tprintf("%3d", player.xp_level), allocator = context.temp_allocator),
 		{51, PLAYER_XP_BAR_ORIGIN.y + 6},
 		9,
 		0,

@@ -138,7 +138,7 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, gameplay_state: ^GameplayStat
 	for line in card.lines {
 		rl.DrawTextEx(
 			tiny5_font,
-			strings.clone_to_cstring(line),
+			strings.clone_to_cstring(line, allocator = context.temp_allocator),
 			{rect.x + 2, rect.y + text_offset_y},
 			9,
 			0,
