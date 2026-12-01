@@ -30,7 +30,7 @@ Tile :: struct {
 
 CachedLevel :: struct {
 	tiles:     map[Coord]Tile,
-	enemies:   map[Coord]Enemy,
+	enemies:   [dynamic]Enemy,
 	exits:     map[Coord]LevelExit,
 	entrances: map[Coord]LevelEntrance,
 	triggers:  []LevelTrigger,
@@ -39,9 +39,9 @@ CachedLevel :: struct {
 
 Board :: struct {
 	current_level_id: string,
-	cached_levels: map[string]CachedLevel,
+	cached_levels:    map[string]CachedLevel,
 	// Using raylib vector for camera offset, to make it smoother and not jittery
-	camera_offset: rl.Vector2,
+	camera_offset:    rl.Vector2,
 }
 
 create_board :: proc(initial_level: string) -> Board {
@@ -67,8 +67,8 @@ get_surrounding_coords :: proc(center: Coord, radius: i32) -> []Coord {
 }
 
 
-get_current_level :: proc(board: ^Board) -> CachedLevel {
-	level, exists := board.cached_levels[board.current_level_id]
+get_current_level :: proc(board: ^Board) -> ^CachedLevel {
+	level, exists := &board.cached_levels[board.current_level_id]
 	if !exists {
 		log.panicf("Current level is not cached: %s", board.current_level_id)
 	}
@@ -110,8 +110,12 @@ get_path_to_player :: proc(board: ^Board, start: Coord, player: ^Player) -> [dyn
 
 get_enemy_at :: proc(board: ^Board, coord: Coord) -> (bool, ^Enemy) {
 	level := get_current_level(board)
-	enemy, exists := &level.enemies[coord]
-	return exists, enemy
+	for &enemy in level.enemies {
+		if enemy.coord == coord {
+			return true, &enemy
+		}
+	}
+	return false, {}
 }
 
 is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -> bool {

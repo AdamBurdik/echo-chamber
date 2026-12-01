@@ -1,8 +1,8 @@
 package game
 
-import random "core:math/rand"
-import math "core:math"
 import "core:log"
+import math "core:math"
+import random "core:math/rand"
 
 CULTIST_MIN_SUMMON_DISTNACE :: 5
 CULTIST_MAX_SUMMON_DISTNACE :: 7
@@ -210,7 +210,7 @@ tick_slime_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 
 tick_enemies :: proc(board: ^Board, player: ^Player) {
 	level := get_current_level(board)
-	for coord, &enemy in level.enemies {
+	for &enemy in level.enemies {
 		switch enemy.type {
 		case .GOBLIN:
 			tick_goblin_enemy(&enemy, board, player)
@@ -223,6 +223,23 @@ tick_enemies :: proc(board: ^Board, player: ^Player) {
 		// TODO: implement this ig
 		}
 	}
+
+	// Loop through all levels, so all enemeis will actually move or smth idk
+	// for _, level in board.cached_levels {
+	// 	for &enemy in level.enemies {
+	// 		switch enemy.type {
+	// 		case .GOBLIN:
+	// 			tick_goblin_enemy(&enemy, board, player)
+
+	// 		case .SLIME_FULL, .SLIME_HALF, .SLIME_QUARTER:
+	// 			tick_slime_enemy(&enemy, board, player)
+	// 		// TODO: implement this ig
+	// 		case .CULTIST:
+	// 			tick_cultist_enemy(&enemy, board, player)
+	// 		// TODO: implement this ig
+	// 		}
+	// 	}
+	// }
 }
 
 tick_simulation :: proc(queue: ^Queue, player: ^Player, board: ^Board) {

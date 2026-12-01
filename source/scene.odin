@@ -87,18 +87,23 @@ update_gameplay_scene :: proc(
 		// TODO: Remove
 		if rl.IsKeyReleased(rl.KeyboardKey.W) {
 			jump_player(player, CardinalDirection.UP, 1, board)
+			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.S) {
 			jump_player(player, CardinalDirection.DOWN, 1, board)
+			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.A) {
 			jump_player(player, CardinalDirection.LEFT, 1, board)
+			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.D) {
 			jump_player(player, CardinalDirection.RIGHT, 1, board)
+			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
-			slash_player(player, board, 50)
+			tick_enemies(board, player)
+			slash_player(player, board, 100)
 		}
 
 		if rl.IsKeyReleased(rl.KeyboardKey.F3) {

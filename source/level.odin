@@ -76,15 +76,18 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 		}
 	}
 
-	enemies: map[Coord]Enemy
-	for entity in level.entities {
-		enemies[entity.coord] = Enemy {
-			coord      = entity.coord,
-			health     = entity.health,
-			max_health = entity.max_health,
-			type       = entity.type,
-			direction  = entity.direction,
-		}
+	enemies: [dynamic]Enemy
+	for entity, i in level.entities {
+		append(
+			&enemies,
+			Enemy {
+				coord = entity.coord,
+				health = entity.health,
+				max_health = entity.max_health,
+				type = entity.type,
+				direction = entity.direction,
+			},
+		)
 	}
 
 	exits: map[Coord]LevelExit
@@ -179,12 +182,15 @@ load_level_to_board :: proc(
 
 	log.info("Spawning entities")
 	for entity in level.entities {
-		cached_level.enemies[entity.coord] = Enemy {
-			coord      = entity.coord,
-			type       = entity.type,
-			health     = entity.health,
-			max_health = entity.max_health,
-		}
+		append(
+			&cached_level.enemies,
+			Enemy {
+				coord = entity.coord,
+				type = entity.type,
+				health = entity.health,
+				max_health = entity.max_health,
+			},
+		)
 	}
 
 	log.info("Spawning entities in spawns")
@@ -196,13 +202,16 @@ load_level_to_board :: proc(
 			random_index := random.int_range(0, len(spawn.possibilities))
 			enemy_type := spawn.possibilities[random_index]
 			log.infof("Actually spawningd enemy")
-			cached_level.enemies[spawn.coord] = Enemy {
-				coord      = spawn.coord,
-				type       = enemy_type,
-				health     = 100, // TODO: define health, max_health and direction
-				max_health = 100,
-				direction  = .DOWN,
-			}
+			append(
+				&cached_level.enemies,
+				Enemy {
+					coord      = spawn.coord,
+					type       = enemy_type,
+					health     = 100, // TODO: define health, max_health and direction
+					max_health = 100,
+					direction  = .DOWN,
+				},
+			)
 		}
 	}
 }

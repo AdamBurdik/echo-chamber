@@ -80,21 +80,6 @@ init :: proc(
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
 	load_assets()
 
-	// Anything in `assets` folder is available to load.
-	// texture = rl.LoadTexture("assets/round_cat.png")
-
-	// A different way of loading a texture: using `read_entire_file` that works
-	// both on desktop and web. Note: You can import `core:os` and use
-	// `os.read_entire_file`. But that won't work on web. Emscripten has a way
-	// to bundle files into the build, and we access those using this
-	// special `read_entire_file`.
-	// if long_cat_data, long_cat_ok := read_entire_file("assets/long_cat.png", context.temp_allocator); long_cat_ok {
-	// 	long_cat_img := rl.LoadImageFromMemory(".png", raw_data(long_cat_data), c.int(len(long_cat_data)))
-	// 	texture2 = rl.LoadTextureFromImage(long_cat_img)
-
-	// 	rl.UnloadImage(long_cat_img)
-	// }
-
 	load_level_to_board("0", &board, &player, "0")
 }
 
