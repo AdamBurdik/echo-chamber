@@ -22,6 +22,8 @@ heuristic :: proc(a, b: Coord) -> i32 {
 	return dx + dy
 }
 
+
+
 // Finds shortest path from start to end tile using A*
 // Returns list of coords to the target in order.
 // *Does not include starting coord. Includes target node
@@ -29,6 +31,13 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 	visited: [dynamic]Coord
 
 	if start == target {
+		return visited
+	}
+
+	target_is_walkable := is_tile_walkable(board, target)
+
+	// If the target is not walkable (example players tile) and we are already adjacent, return empty path
+	if !target_is_walkable && get_distance(start, target) == 1 {
 		return visited
 	}
 
@@ -69,10 +78,20 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 
 		current := lowest_ptr^
 
-		if current.coord == target {
-			target_tile = current
-			found = true
-			break
+		// If target is walkable, stop when we reach it.
+		// If target is NOT walkable (like the player), stop when we are 1 tile away from it.
+		if target_is_walkable {
+			if current.coord == target {
+				target_tile = current
+				found = true
+				break
+			}
+		} else {
+			if get_distance(current.coord, target) == 1 {
+				target_tile = current
+				found = true
+				break
+			}
 		}
 
 		delete_key(&searched_tiles, current.coord)
