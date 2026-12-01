@@ -28,19 +28,25 @@ Tile :: struct {
 	tile_id: i32,
 }
 
-Board :: struct {
-	grid:          map[Coord]Tile,
-	enemies:       [dynamic]Enemy,
-
-	// Using raylib vector for camera offset, to make it smoother and not jittery
-	camera_offset: rl.Vector2,
-	level:         Level,
+CachedLevel :: struct {
+	tiles:     map[Coord]Tile,
+	enemies:   map[Coord]Enemy,
+	exits:     map[Coord]LevelExit,
+	entrances: map[Coord]LevelEntrance,
+	triggers:  []LevelTrigger,
+	spawns:    map[Coord]LevelSpawn,
 }
 
-create_board :: proc() -> Board {
-	board := Board{}
-	board.grid = make(map[Coord]Tile)
+Board :: struct {
+	current_level_id: string,
+	cached_levels: map[string]CachedLevel,
+	// Using raylib vector for camera offset, to make it smoother and not jittery
+	camera_offset: rl.Vector2,
+}
 
+create_board :: proc(initial_level: string) -> Board {
+	board := Board{}
+	board.current_level_id = initial_level
 	return board
 }
 
@@ -60,8 +66,18 @@ get_surrounding_coords :: proc(center: Coord, radius: i32) -> []Coord {
 	return array
 }
 
+
+get_current_level :: proc(board: ^Board) -> CachedLevel {
+	level, exists := board.cached_levels[board.current_level_id]
+	if !exists {
+		log.panicf("Current level is not cached: %s", board.current_level_id)
+	}
+	return level
+}
+
 get_tile :: proc(board: ^Board, coord: Coord) -> (bool, Tile) {
-	tile, exists := board.grid[coord]
+	level := get_current_level(board)
+	tile, exists := level.tiles[coord]
 	if exists {
 		return true, tile
 	}
@@ -93,12 +109,9 @@ get_path_to_player :: proc(board: ^Board, start: Coord, player: ^Player) -> [dyn
 }
 
 get_enemy_at :: proc(board: ^Board, coord: Coord) -> (bool, ^Enemy) {
-	for &enemy in board.enemies {
-		if enemy.coord == coord {
-			return true, &enemy
-		}
-	}
-	return false, {}
+	level := get_current_level(board)
+	enemy, exists := &level.enemies[coord]
+	return exists, enemy
 }
 
 is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -> bool {
@@ -113,7 +126,7 @@ is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -
 	}
 
 	if !is_player {
-		triggers := get_triggers_at(coord, &board.level)
+		triggers := get_triggers_at(coord, board)
 		for trigger in triggers {
 			switch v in trigger.instance {
 			case BlockEnemyInstance:

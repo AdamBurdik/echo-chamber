@@ -68,12 +68,14 @@ update_gameplay_scene :: proc(
 			level_transition_t = 0
 		}
 		if level_transition_t >= 0.5 {
-			exists, level := get_level(next_level_transtion)
-			load_level_to_board(level, board, player, next_level_entrance)
-			board.camera_offset = {0, 0}
-			player.hop_y = 0.0
-			player.jump_t = 0.0
-			player.jump_start_offset = {0, 0}
+			if board.current_level_id != next_level_transtion {
+				board.camera_offset = {0, 0}
+				player.hop_y = 0.0
+				player.jump_t = 0.0
+				player.jump_start_offset = {0, 0}
+				load_level_to_board(next_level_transtion, board, player, next_level_entrance)
+
+			}
 		}
 	} else {
 		update_queue(queue, gameplay_state)

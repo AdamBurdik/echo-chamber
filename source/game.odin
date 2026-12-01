@@ -55,7 +55,7 @@ init :: proc(
 	}
 
 	// Initialize systems and other stuff
-	board = create_board()
+	board = create_board("0")
 	queue = Queue{}
 
 	player = Player {
@@ -95,8 +95,7 @@ init :: proc(
 	// 	rl.UnloadImage(long_cat_img)
 	// }
 
-	exists, level := get_level("0")
-	load_level_to_board(level, &board, &player, "0")
+	load_level_to_board("0", &board, &player, "0")
 }
 
 update :: proc() {

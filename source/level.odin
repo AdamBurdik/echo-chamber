@@ -68,6 +68,50 @@ LevelSpawn :: struct {
 	chance:        f32,
 }
 
+cache_level :: proc(level: ^Level) -> CachedLevel {
+	tiles: map[Coord]Tile
+	for tile in level.tiles {
+		tiles[tile.coord] = Tile {
+			tile_id = tile.type,
+		}
+	}
+
+	enemies: map[Coord]Enemy
+	for entity in level.entities {
+		enemies[entity.coord] = Enemy {
+			coord      = entity.coord,
+			health     = entity.health,
+			max_health = entity.max_health,
+			type       = entity.type,
+			direction  = entity.direction,
+		}
+	}
+
+	exits: map[Coord]LevelExit
+	for exit in level.exits {
+		exits[exit.coord] = exit
+	}
+
+	entrances: map[Coord]LevelEntrance
+	for entrance in level.entrances {
+		entrances[entrance.coord] = entrance
+	}
+
+	spawns: map[Coord]LevelSpawn
+	for spawn in level.spawns {
+		spawns[spawn.coord] = spawn
+	}
+
+	return CachedLevel {
+		tiles = tiles,
+		enemies = enemies,
+		exits = exits,
+		entrances = entrances,
+		triggers = level.triggers,
+		spawns = spawns,
+	}
+}
+
 load_level_data :: proc() {
 	for file in ASSETS_LEVELS {
 
@@ -91,9 +135,30 @@ get_level :: proc(id: string) -> (bool, Level) {
 	return exists, level
 }
 
-load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player, entrance_id: string) {
-	clear(&board.enemies)
-	clear(&board.grid)
+load_level_to_board :: proc(
+	level_id: string,
+	board: ^Board,
+	player: ^Player,
+	entrance_id: string,
+) {
+	cached, is_cached := board.cached_levels[level_id]
+	if is_cached {
+		board.current_level_id = level_id
+		for coord, entrance in cached.entrances {
+			if entrance.id == entrance_id {
+				player.grid_pos = entrance.coord
+				break
+			}
+		}
+		return
+	}
+
+	exists, level := get_level(level_id)
+	if !exists {
+		log.panicf("No levelf found: %s", level_id)
+	}
+
+	log.info("Loading level to board")
 	for entrance in level.entrances {
 		if entrance.id == entrance_id {
 			player.grid_pos = entrance.coord
@@ -101,43 +166,43 @@ load_level_to_board :: proc(level: Level, board: ^Board, player: ^Player, entran
 		}
 	}
 
-	board.level = level
+	board.cached_levels[level.id] = cache_level(&level)
+	cached_level := &board.cached_levels[level.id]
+	board.current_level_id = level.id
 
 	for level_tile in level.tiles {
 		coord: Coord = {level_tile.coord.x, level_tile.coord.y}
 
-		board.grid[coord] = Tile{level_tile.type}
+
+		cached_level.tiles[coord] = Tile{level_tile.type}
 	}
 
+	log.info("Spawning entities")
 	for entity in level.entities {
-		append(
-			&board.enemies,
-			Enemy {
-				coord = entity.coord,
-				type = entity.type,
-				health = entity.health,
-				max_health = entity.max_health,
-				direction = entity.direction,
-			},
-		)
+		cached_level.enemies[entity.coord] = Enemy {
+			coord      = entity.coord,
+			type       = entity.type,
+			health     = entity.health,
+			max_health = entity.max_health,
+		}
 	}
 
+	log.info("Spawning entities in spawns")
 	for spawn in level.spawns {
+		log.infof("Attempt to spawn enemy")
 		chance_pct := i32(spawn.chance * 100)
 
 		if chance_pct >= random.int32_range(0, 100) {
 			random_index := random.int_range(0, len(spawn.possibilities))
 			enemy_type := spawn.possibilities[random_index]
-			append(
-				&board.enemies,
-				Enemy {
-					coord = spawn.coord,
-					type = enemy_type,
-					health = 100, // TODO: define health, max_health and direction
-					max_health = 100,
-					direction = .DOWN,
-				},
-			)
+			log.infof("Actually spawningd enemy")
+			cached_level.enemies[spawn.coord] = Enemy {
+				coord      = spawn.coord,
+				type       = enemy_type,
+				health     = 100, // TODO: define health, max_health and direction
+				max_health = 100,
+				direction  = .DOWN,
+			}
 		}
 	}
 }
@@ -151,22 +216,18 @@ transition_to_level :: proc(board: ^Board, next_level: string, entrance_id: stri
 }
 
 get_level_exit_at :: proc(coord: Coord, board: ^Board) -> (bool, LevelExit) {
-	for exit in board.level.exits {
-		if exit.coord == coord {
-			return true, exit
-		}
-	}
-	return false, {}
+	exit, exists := get_current_level(board).exits[coord]
+	return exists, exit
 }
 
 get_triggers_at :: proc(
 	coord: Coord,
-	level: ^Level,
+	board: ^Board,
 	allocator: runtime.Allocator = context.temp_allocator,
 ) -> [dynamic]LevelTrigger {
 	all := make([dynamic]LevelTrigger, allocator)
 
-	for trigger in level.triggers {
+	for trigger in get_current_level(board).triggers {
 		append(&all, trigger)
 	}
 

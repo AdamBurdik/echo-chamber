@@ -209,7 +209,8 @@ tick_slime_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 }
 
 tick_enemies :: proc(board: ^Board, player: ^Player) {
-	for &enemy in board.enemies {
+	level := get_current_level(board)
+	for coord, &enemy in level.enemies {
 		switch enemy.type {
 		case .GOBLIN:
 			tick_goblin_enemy(&enemy, board, player)

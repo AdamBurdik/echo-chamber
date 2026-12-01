@@ -145,7 +145,8 @@ draw_enemy :: proc(enemy: ^Enemy, player: ^Player, board: ^Board) {
 }
 
 draw_enemies :: proc(board: ^Board, player: ^Player) {
-	for &enemy in board.enemies {
+	level := get_current_level(board)
+	for _, &enemy in level.enemies {
 		draw_enemy(&enemy, player, board)
 	}
 }
@@ -207,13 +208,14 @@ update_enemy :: proc(dt: f32, enemy: ^Enemy) {
 }
 
 update_enemies :: proc(dt: f32, board: ^Board) {
-	for i := len(board.enemies) - 1; i >= 0; i -= 1 {
-		if board.enemies[i].is_dead {
-			ordered_remove(&board.enemies, i)
+	level := get_current_level(board)
+	for coord, enemy in level.enemies {
+		if enemy.is_dead {
+			delete_key(&level.enemies, coord)
 		}
 	}
 
-	for &enemy in board.enemies {
+	for _, &enemy in level.enemies {
 		update_enemy(dt, &enemy)
 	}
 }
