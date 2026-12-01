@@ -68,6 +68,11 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 	if get_distance(player.prev_grid_pos, enemy.coord) > 5 {
 		// When enemy is too far away from player, it should just move randomly
 
+		if random.int32_range(0, 100) <= 60 {
+			// 60% chance that enemy wont do the next step
+			return
+		}
+
 		dx := random.int32_range(-4, 4)
 		dy := random.int32_range(-4, 4)
 
@@ -85,6 +90,11 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 
 	path := search_path(board, enemy.coord, player.grid_pos)
 	if len(path) < 1 {
+		return
+	}
+
+	if random.int32_range(0, 100) <= 30 {
+		// 30% chance that enemy wont do the next step
 		return
 	}
 
