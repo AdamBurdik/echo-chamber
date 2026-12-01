@@ -86,24 +86,28 @@ update_gameplay_scene :: proc(
 
 		// TODO: Remove
 		if rl.IsKeyReleased(rl.KeyboardKey.W) {
+			player.prev_grid_pos = player.grid_pos
 			jump_player(player, CardinalDirection.UP, 1, board)
 			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.S) {
+			player.prev_grid_pos = player.grid_pos
 			jump_player(player, CardinalDirection.DOWN, 1, board)
 			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.A) {
+			player.prev_grid_pos = player.grid_pos
 			jump_player(player, CardinalDirection.LEFT, 1, board)
 			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.D) {
+			player.prev_grid_pos = player.grid_pos
 			jump_player(player, CardinalDirection.RIGHT, 1, board)
 			tick_enemies(board, player)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
-			tick_enemies(board, player)
 			slash_player(player, board, 100)
+			tick_enemies(board, player)
 		}
 
 		if rl.IsKeyReleased(rl.KeyboardKey.F3) {

@@ -55,7 +55,7 @@ process_card :: proc(card: ^Card, player: ^Player, board: ^Board, queue: ^Queue)
 }
 
 tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
-	if get_distance_from_player(player, enemy.coord) > 5 {
+	if get_distance(player.prev_grid_pos, enemy.coord) > 5 {
 		// When enemy is too far away from player, it should just move randomly
 
 		dx := random.int32_range(-4, 4)
@@ -73,7 +73,7 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		return
 	}
 
-	path := get_path_to_player(board, enemy.coord, player)
+	path := search_path(board, enemy.coord, player.prev_grid_pos)
 	path_len := len(path)
 	if path_len < 1 {
 		// This means the enemy is standing on a player, which should not be possible....
@@ -84,7 +84,7 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		// Enemy is right next to player
 		// So attack should happen
 
-		player_dir := get_direction_between(enemy.coord, player.grid_pos)
+		player_dir := get_direction_between(enemy.coord, player.prev_grid_pos)
 		if enemy.direction != player_dir {
 			// Enemy is not looking at player, so it should first rotate
 			enemy.direction = player_dir
@@ -161,7 +161,7 @@ tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 }
 
 tick_slime_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
-	if get_distance_from_player(player, enemy.coord) > 5 {
+	if get_distance(player.prev_grid_pos, enemy.coord) > 5 {
 		// When enemy is too far away from player, it should just move randomly
 
 		dx := random.int32_range(-4, 4)
@@ -179,7 +179,7 @@ tick_slime_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		return
 	}
 
-	path := get_path_to_player(board, enemy.coord, player)
+	path := search_path(board, enemy.coord, player.prev_grid_pos)
 	path_len := len(path)
 	if path_len < 1 {
 		// This means the enemy is standing on a player, which should not be possible....
@@ -190,7 +190,7 @@ tick_slime_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		// Enemy is right next to player
 		// So attack should happen
 
-		player_dir := get_direction_between(enemy.coord, player.grid_pos)
+		player_dir := get_direction_between(enemy.coord, player.prev_grid_pos)
 		if enemy.direction != player_dir {
 			// Enemy is not looking at player, so it should first rotate
 			enemy.direction = player_dir
@@ -249,6 +249,8 @@ tick_simulation :: proc(queue: ^Queue, player: ^Player, board: ^Board) {
 		end_turn(queue, player)
 		return
 	}
+
+	player.prev_grid_pos = player.grid_pos
 
 	card := pop_front(&queue.selected)
 	process_card(&card, player, board, queue)

@@ -1,12 +1,12 @@
 package game
 
-import "core:math"
 import "core:log"
+import "core:math"
 
 MAX_SEARCH_ITERATIONS :: 100
 
 SearchTile :: struct {
-	coord: Coord,
+	coord:        Coord,
 	g_cost:       i32, // Distance from starting tile
 	h_cost:       i32, // Distance from ending tile
 	f_cost:       i32, // g_cost + h_cost
@@ -40,7 +40,7 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 
 	// Initialize start tile
 	start_h := heuristic(start, target)
-	searched_tiles[start] = SearchTile{
+	searched_tiles[start] = SearchTile {
 		coord        = start,
 		g_cost       = 0,
 		h_cost       = start_h,
@@ -66,7 +66,7 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 		if lowest_ptr == nil {
 			break
 		}
-		
+
 		current := lowest_ptr^
 
 		if current.coord == target {
@@ -94,7 +94,7 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 
 			if !in_searched || tentative_g_cost < neighbor.g_cost {
 				h := heuristic(surrounding, target)
-				searched_tiles[surrounding] = SearchTile{
+				searched_tiles[surrounding] = SearchTile {
 					coord        = surrounding,
 					g_cost       = tentative_g_cost,
 					h_cost       = h,
@@ -150,5 +150,9 @@ get_lowest_f_cost_tile :: proc(searched_tiles: ^map[Coord]SearchTile) -> ^Search
 }
 
 get_distance_from_player :: proc(player: ^Player, coord: Coord) -> i32 {
-	return math.abs(player.grid_pos.x - coord.x) + math.abs(player.grid_pos.y - coord.y)
+	return get_distance(player.grid_pos, coord)
+}
+
+get_distance :: proc(first: Coord, second: Coord) -> i32 {
+	return math.abs(first.x - second.x) + math.abs(first.y - second.y)
 }

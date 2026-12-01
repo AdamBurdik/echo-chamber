@@ -137,6 +137,11 @@ is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -
 				return false
 			}
 		}
+
+		// Kinda lazy to pass player instance, so just use it globally
+		if coord == player.grid_pos {
+			return false
+		}
 	}
 
 	return true

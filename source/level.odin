@@ -179,20 +179,7 @@ load_level_to_board :: proc(
 
 		cached_level.tiles[coord] = Tile{level_tile.type}
 	}
-
-	log.info("Spawning entities")
-	for entity in level.entities {
-		append(
-			&cached_level.enemies,
-			Enemy {
-				coord = entity.coord,
-				type = entity.type,
-				health = entity.health,
-				max_health = entity.max_health,
-			},
-		)
-	}
-
+	
 	log.info("Spawning entities in spawns")
 	for spawn in level.spawns {
 		log.infof("Attempt to spawn enemy")
