@@ -225,10 +225,7 @@ draw_player_profile_card :: proc(game_state: ^GameState) {
 	rl.DrawTextEx(
 		tiny5_font,
 		text_raw,
-		{
-			PLAYER_PROFILE_CARD_ORIGIN.x + 18,
-			PLAYER_PROFILE_CARD_ORIGIN.y + 8,
-		},
+		{PLAYER_PROFILE_CARD_ORIGIN.x + 18, PLAYER_PROFILE_CARD_ORIGIN.y + 8},
 		9,
 		0,
 		COLOR_ECHO_BG,
@@ -236,10 +233,7 @@ draw_player_profile_card :: proc(game_state: ^GameState) {
 
 	rl.DrawTextureEx(
 		echo_shards_icon_texture,
-		{
-			PLAYER_PROFILE_CARD_ORIGIN.x + 19 + text_size.x,
-			PLAYER_PROFILE_CARD_ORIGIN.y + 10,
-		},
+		{PLAYER_PROFILE_CARD_ORIGIN.x + 19 + text_size.x, PLAYER_PROFILE_CARD_ORIGIN.y + 10},
 		0,
 		1,
 		COLOR_ECHO_BG,

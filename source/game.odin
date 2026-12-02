@@ -94,8 +94,8 @@ update :: proc() {
 
 	case .GAMEPLAY:
 		update_gameplay_scene(dt, &game_state)
-	case .LEVEL_EDITOR:
 	case .DEATH_SCREEN:
+	case .LEVEL_EDITOR:
 		update_level_editor(&game_state.level_editor_state)
 	}
 
@@ -108,8 +108,8 @@ update :: proc() {
 
 		case .GAMEPLAY:
 			draw_gameplay_scene(&game_state)
-		case .LEVEL_EDITOR:
 		case .DEATH_SCREEN:
+		case .LEVEL_EDITOR:
 			draw_level_editor(&game_state)
 		}
 	}
