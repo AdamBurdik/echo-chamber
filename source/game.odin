@@ -20,15 +20,16 @@ TILE_SIZE :: i32(16)
 
 
 // Later initialized stuff
-board: Board
 virtual_texture: rl.RenderTexture
-queue: Queue
-player: Player
 game_state: GameState
 
 GameState :: struct {
-	scene:       Scene,
-	scene_state: SceneState,
+	scene:              Scene,
+	gameplay_state:     GameplayState,
+	level_editor_state: LevelEditorState,
+	board:              Board,
+	queue:              Queue,
+	player:             Player,
 }
 
 init :: proc(
@@ -42,23 +43,19 @@ init :: proc(
 	game_state = {}
 	if level_editor_mode {
 		switch_scene(&game_state, .LEVEL_EDITOR)
-		#partial switch &v in &game_state.scene_state {
-		case LevelEditorState:
-			v.working_directory = editor_working_dir
-			if len(level_to_edit) > 0 {
-				open_level(&v, level_to_edit)
-			}
-		case:
+		game_state.level_editor_state.working_directory = editor_working_dir
+		if len(level_to_edit) > 0 {
+			open_level(&game_state.level_editor_state, level_to_edit)
 		}
 	} else {
 		switch_scene(&game_state, .GAMEPLAY)
 	}
 
 	// Initialize systems and other stuff
-	board = create_board("0")
-	queue = Queue{}
+	game_state.board = create_board("0")
+	game_state.queue = Queue{}
 
-	player = Player {
+	game_state.player = Player {
 		grid_pos         = {0, 0},
 		direction        = .DOWN,
 		max_health       = 100,
@@ -69,8 +66,6 @@ init :: proc(
 		level_multiplier = 1,
 	}
 
-	give_end_turn_cards(&queue, &player, 10)
-
 	run = true
 	rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
 	rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Hello! Odin + Raylib on the web __float__")
@@ -80,7 +75,8 @@ init :: proc(
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
 	load_assets()
 
-	load_level_to_board("0", &board, &player, "0")
+	load_level_to_board("0", &game_state, "0")
+	give_end_turn_cards(&game_state, 10)
 }
 
 update :: proc() {
@@ -90,23 +86,28 @@ update :: proc() {
 	destRec := rl.Rectangle{0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT}
 	origin := rl.Vector2{0, 0}
 
-	switch &state in &game_state.scene_state {
-	case GameplayState:
-		update_gameplay_scene(dt, &queue, &player, &board, &game_state, &state)
-	case LevelEditorState:
-		update_level_editor(&state)
+	switch game_state.scene {
+	case .MAIN_MENU:
+
+	case .GAMEPLAY:
+		update_gameplay_scene(dt, &game_state)
+	case .LEVEL_EDITOR:
+	case .DEATH_SCREEN:
+		update_level_editor(&game_state.level_editor_state)
 	}
 
 	// -- Virtual Drawing --
 	rl.BeginTextureMode(virtual_texture)
 	{
 		rl.ClearBackground(COLOR_VOID)
+		switch game_state.scene {
+		case .MAIN_MENU:
 
-		switch &state in &game_state.scene_state {
-		case GameplayState:
-			draw_gameplay_scene(&queue, &player, &board, &state)
-		case LevelEditorState:
-			draw_level_editor(&state)
+		case .GAMEPLAY:
+			draw_gameplay_scene(&game_state)
+		case .LEVEL_EDITOR:
+		case .DEATH_SCREEN:
+			draw_level_editor(&game_state)
 		}
 	}
 	rl.EndTextureMode()
@@ -119,7 +120,11 @@ update :: proc() {
 
 		rl.DrawText(
 			strings.clone_to_cstring(
-				fmt.tprintf("Player pos: %d; %d", player.grid_pos.x, player.grid_pos.y),
+				fmt.tprintf(
+					"Player pos: %d; %d",
+					game_state.player.grid_pos.x,
+					game_state.player.grid_pos.y,
+				),
 				allocator = context.temp_allocator,
 			),
 			10,

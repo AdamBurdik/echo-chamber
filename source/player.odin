@@ -45,7 +45,9 @@ Player :: struct {
 	message_cooldown_t: f32,
 }
 
-draw_player :: proc(player: ^Player) {
+draw_player :: proc(game_state: ^GameState) {
+	player := &game_state.player
+
 	texture := player_idle.front
 	switch player.direction {
 	case CardinalDirection.UP:
@@ -109,27 +111,29 @@ draw_player :: proc(player: ^Player) {
 	}
 }
 
-update_player :: proc(dt: f32, player: ^Player, board: ^Board) {
-	if player.is_jumping {
-		player.jump_t = min(1.0, player.jump_t + dt / PLAYER_JUMP_DURATION)
-		t := player.jump_t
+update_player :: proc(dt: f32, game_state: ^GameState) {
+	player := &game_state.player
+
+	if game_state.player.is_jumping {
+		game_state.player.jump_t = min(1.0, game_state.player.jump_t + dt / PLAYER_JUMP_DURATION)
+		t := game_state.player.jump_t
 
 		remaining := 1.0 - ease_in_out_cubic(t)
-		start := player.jump_start_offset
-		board.camera_offset = {start.x * remaining, start.y * remaining}
+		start := game_state.player.jump_start_offset
+		game_state.board.camera_offset = {start.x * remaining, start.y * remaining}
 
-		player.hop_y = -math.sin(math.PI * t) * PLAYER_JUMP_HEIGHT
+		game_state.player.hop_y = -math.sin(math.PI * t) * PLAYER_JUMP_HEIGHT
 
 		if t >= 1.0 {
-			player.is_jumping = false
-			board.camera_offset = {0, 0}
-			player.hop_y = 0.0
-			player.jump_t = 0.0
-			player.jump_start_offset = {0, 0}
+			game_state.player.is_jumping = false
+			game_state.board.camera_offset = {0, 0}
+			game_state.player.hop_y = 0.0
+			game_state.player.jump_t = 0.0
+			game_state.player.jump_start_offset = {0, 0}
 
-			exists, exit := get_level_exit_at(player.target_grid_pos, board)
+			exists, exit := get_level_exit_at(game_state.player.target_grid_pos, game_state)
 			if exists {
-				transition_to_level(board, exit.next_level, exit.entrance_id)
+				transition_to_level(game_state, exit.next_level, exit.entrance_id)
 			}
 		}
 	}
@@ -167,64 +171,64 @@ turn :: proc(player: ^Player, direction: CardinalDirection) {
 	player.direction = direction
 }
 
-jump_player :: proc(player: ^Player, direction: CardinalDirection, amount: i32, board: ^Board) {
-	if player.is_jumping {return}
+jump_player :: proc(game_state: ^GameState, direction: CardinalDirection, amount: i32) {
+	if game_state.player.is_jumping {return}
 
 	dir_vector := get_direction_vector(direction)
 	target_grid_pos := Coord {
-		player.grid_pos.x + i32(dir_vector.x) * amount,
-		player.grid_pos.y + i32(dir_vector.y) * amount,
+		game_state.player.grid_pos.x + i32(dir_vector.x) * amount,
+		game_state.player.grid_pos.y + i32(dir_vector.y) * amount,
 	}
 
-	if !is_tile_walkable(board, target_grid_pos) {
+	if !is_tile_walkable(game_state, target_grid_pos) {
 		return
 	}
 
-	turn(player, direction)
+	turn(&game_state.player, direction)
 
-	old_grid_pos := player.grid_pos
-	player.target_grid_pos = target_grid_pos
+	old_grid_pos := game_state.player.grid_pos
+	game_state.player.target_grid_pos = target_grid_pos
 
-	player.grid_pos = player.target_grid_pos
+	game_state.player.grid_pos = game_state.player.target_grid_pos
 
-	dx := f32((player.grid_pos.x - old_grid_pos.x) * TILE_SIZE)
-	dy := f32((player.grid_pos.y - old_grid_pos.y) * TILE_SIZE)
+	dx := f32((game_state.player.grid_pos.x - old_grid_pos.x) * TILE_SIZE)
+	dy := f32((game_state.player.grid_pos.y - old_grid_pos.y) * TILE_SIZE)
 
-	player.jump_start_offset = {dx, dy}
-	board.camera_offset = player.jump_start_offset
-	player.is_jumping = true
-	player.jump_t = 0.0
+	game_state.player.jump_start_offset = {dx, dy}
+	game_state.board.camera_offset = game_state.player.jump_start_offset
+	game_state.player.is_jumping = true
+	game_state.player.jump_t = 0.0
 }
-rotate_player :: proc(player: ^Player, anti_clockwise: bool) {
-	player.direction = get_rotated_direction(player.direction, anti_clockwise)
+rotate_player :: proc(game_state: ^GameState, anti_clockwise: bool) {
+	game_state.player.direction = get_rotated_direction(game_state.player.direction, anti_clockwise)
 }
 
-slash_player :: proc(player: ^Player, board: ^Board, damage: i32) {
-	if player.is_slashing {
+slash_player :: proc(game_state: ^GameState, damage: i32) {
+	if game_state.player.is_slashing {
 		return
 	}
-	player.is_slashing = true
-	player.slashing_t = 0
+	game_state.player.is_slashing = true
+	game_state.player.slashing_t = 0
 
-	dir_vector := get_direction_vector(player.direction)
+	dir_vector := get_direction_vector(game_state.player.direction)
 	dx := i32(dir_vector.x)
 	dy := i32(dir_vector.y)
 
-	forward := Coord{player.grid_pos.x + i32(dx), player.grid_pos.y + i32(dy)}
+	forward := Coord{game_state.player.grid_pos.x + i32(dx), game_state.player.grid_pos.y + i32(dy)}
 
 	forward_left := Coord{forward.x - dy, forward.y + dx}
 	forward_right := Coord{forward.x + dy, forward.y - dx}
 
-	coords := [4]Coord{player.grid_pos, forward, forward_left, forward_right}
+	coords := [4]Coord{game_state.player.grid_pos, forward, forward_left, forward_right}
 
 	for coord in coords {
-		exists, enemy := get_enemy_at(board, coord)
+		exists, enemy := get_enemy_at(game_state, coord)
 
 		if !exists {
 			continue
 		}
 
-		damage_enemy(enemy, player, damage)
+		damage_enemy(enemy, game_state, damage)
 
 	}
 
@@ -239,20 +243,20 @@ damage_player :: proc(player: ^Player, damage: i32) {
 	}
 }
 
-heal_player :: proc(player: ^Player, amount: i32) {
-	player.health = math.min(player.max_health, player.health + amount)
+heal_player :: proc(game_state: ^GameState, amount: i32) {
+	game_state.player.health = math.min(game_state.player.max_health, game_state.player.health + amount)
 }
 
-player_say :: proc(player: ^Player, message: string) {
-	player.message = message
-	player.message_cooldown_t = 1
+player_say :: proc(game_state: ^GameState, message: string) {
+	game_state.player.message = message
+	game_state.player.message_cooldown_t = 1
 }
 
-give_xp :: proc(player: ^Player, amount: i32) {
-	player.experience += i32(f32(amount) * player.level_multiplier)
-	if player.experience >= player.required_xp {
-		player.experience = math.max(0, player.experience - player.required_xp)
-		player.xp_level += 1
-		player.level_multiplier += 0.25
+give_xp :: proc(game_state: ^GameState, amount: i32) {
+	game_state.player.experience += i32(f32(amount) * game_state.player.level_multiplier)
+	if game_state.player.experience >= game_state.player.required_xp {
+		game_state.player.experience = math.max(0, game_state.player.experience - game_state.player.required_xp)
+		game_state.player.xp_level += 1
+		game_state.player.level_multiplier += 0.25
 	}
 }

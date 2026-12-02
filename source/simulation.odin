@@ -15,28 +15,28 @@ simulation_cooldown := f32(0)
 rotation_streak := 0
 played_card_count: i32 = 0
 
-process_card :: proc(card: ^Card, player: ^Player, board: ^Board, queue: ^Queue) {
+process_card :: proc(card: ^Card, game_state: ^GameState) {
 	for action in card.actions {
 		switch act in action {
 		case ActionMove:
-			jump_player(player, player.direction, act.distance, board)
+			jump_player(game_state, game_state.player.direction, act.distance)
 			rotation_streak = 0
 		case ActionInstantHeal:
-			heal_player(player, act.amount)
+			heal_player(game_state, act.amount)
 			rotation_streak = 0
 		case ActionRegen:
 			rotation_streak = 0
 		case ActionRotate:
-			rotate_player(player, act.anti_clockwise)
+			rotate_player(game_state, act.anti_clockwise)
 			rotation_streak += 1
 
 			if rotation_streak > 3 {
-				player_say(player, "spin me right round")
+				player_say(game_state, "spin me right round")
 				rotation_streak = 0
 			}
 
 		case ActionSlash:
-			slash_player(player, board, act.amount)
+			slash_player(game_state, act.amount)
 			rotation_streak = 0
 		}
 	}
@@ -46,26 +46,26 @@ process_card :: proc(card: ^Card, player: ^Player, board: ^Board, queue: ^Queue)
 		// Reset the stuff, just in case
 		card.is_hovered = false
 		card.is_selected = false
-		append(&queue.echo, card^)
+		append(&game_state.queue.echo, card^)
 	} else {
 		delete(card.actions)
 		delete(card.lines)
 		played_card_count += 1
 	}
 }
-tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
-	if get_distance(enemy.coord, player.grid_pos) == 1 {
-		player_dir := get_direction_between(enemy.coord, player.grid_pos)
+tick_goblin_enemy :: proc(enemy: ^Enemy, game_state: ^GameState) {
+	if get_distance(enemy.coord, game_state.player.grid_pos) == 1 {
+		player_dir := get_direction_between(enemy.coord, game_state.player.grid_pos)
 		if enemy.direction != player_dir {
 			enemy.direction = player_dir
 			return
 		}
 
-		attack_enemy(enemy, 10, player)
+		attack_enemy(enemy, 10, game_state)
 		return
 	}
 
-	if get_distance(player.prev_grid_pos, enemy.coord) > 5 {
+	if get_distance(game_state.player.prev_grid_pos, enemy.coord) > 5 {
 		// When enemy is too far away from player, it should just move randomly
 
 		if random.int32_range(0, 100) <= 60 {
@@ -76,10 +76,10 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		dx := random.int32_range(-4, 4)
 		dy := random.int32_range(-4, 4)
 
-		path := search_path(board, enemy.coord, {enemy.coord.x + dx, enemy.coord.y + dy})
+		path := search_path(game_state, enemy.coord, {enemy.coord.x + dx, enemy.coord.y + dy})
 		if len(path) > 0 {
 			next_step := path[0]
-			jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, board)
+			jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, game_state)
 		} else {
 			// Enemy cant go to the random offset
 			// TODO: Do some idle animation or smth
@@ -88,7 +88,7 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		return
 	}
 
-	path := search_path(board, enemy.coord, player.grid_pos)
+	path := search_path(game_state, enemy.coord, game_state.player.grid_pos)
 	if len(path) < 1 {
 		return
 	}
@@ -99,16 +99,16 @@ tick_goblin_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 	}
 
 	next_step := path[0]
-	jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, board)
+	jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, game_state)
 }
 
-tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
+tick_cultist_enemy :: proc(enemy: ^Enemy, game_state: ^GameState) {
 	if enemy.is_summoning {
 		// When cultist is summoning, it should just stand on place
 		return
 	}
 
-	distance_from_player := get_distance_from_player(player, enemy.coord)
+	distance_from_player := get_distance_from_player(&game_state.player, enemy.coord)
 
 	if distance_from_player > 20 && enemy.summoning_cooldown > 0 {
 		// Cultist is far away from player, and also is on summoning cooldown
@@ -125,12 +125,12 @@ tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		// Then finds some tile by distance
 		// The cultist tries to get to the tile
 		// The result is cultist escaping away from the player
-		angle_to_player := get_coord_angle(enemy.coord, player.grid_pos)
+		angle_to_player := get_coord_angle(enemy.coord, game_state.player.grid_pos)
 		rotated_angle_to_player := angle_to_player + math.PI // Rotate the angle to face away from player
 
 		target := get_tile_from_angle(enemy.coord, rotated_angle_to_player, 10)
 
-		path := search_path(board, enemy.coord, target)
+		path := search_path(game_state, enemy.coord, target)
 		if len(path) < 1 {
 			// The path is not accessable
 			// Probably the enemy is stuck or smth idk
@@ -138,11 +138,11 @@ tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		}
 
 		next_step := path[0]
-		jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, board)
+		jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, game_state)
 
 	} else if distance_from_player > CULTIST_MAX_SUMMON_DISTNACE {
 		// Get closer to player
-		path := get_path_to_player(board, enemy.coord, player)
+		path := get_path_to_player(game_state, enemy.coord)
 
 		if len(path) < 1 {
 			// Enemy is next to player, which should not happen, cause the previous check
@@ -151,7 +151,7 @@ tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 		}
 
 		next_step := path[0]
-		jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, board)
+		jump_enemy(enemy, get_direction_between(enemy.coord, next_step), 1, game_state)
 	} else {
 		// Summon
 		enemy.is_summoning = true
@@ -160,23 +160,23 @@ tick_cultist_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
 	}
 }
 
-tick_slime_enemy :: proc(enemy: ^Enemy, board: ^Board, player: ^Player) {
+tick_slime_enemy :: proc(enemy: ^Enemy, game_state: ^GameState) {
 	// Slime is exactly the same as goblin, so we can just call that
-	tick_goblin_enemy(enemy, board, player)
+	tick_goblin_enemy(enemy, game_state)
 }
 
-tick_enemies :: proc(board: ^Board, player: ^Player) {
-	level := get_current_level(board)
+tick_enemies :: proc(game_state: ^GameState) {
+	level := get_current_level(game_state)
 	for &enemy in level.enemies {
 		switch enemy.type {
 		case .GOBLIN:
-			tick_goblin_enemy(&enemy, board, player)
+			tick_goblin_enemy(&enemy, game_state)
 
 		case .SLIME_FULL, .SLIME_HALF, .SLIME_QUARTER:
-			tick_slime_enemy(&enemy, board, player)
+			tick_slime_enemy(&enemy, game_state)
 		// TODO: implement this ig
 		case .CULTIST:
-			tick_cultist_enemy(&enemy, board, player)
+			tick_cultist_enemy(&enemy, game_state)
 		// TODO: implement this ig
 		}
 	}
@@ -199,23 +199,23 @@ tick_enemies :: proc(board: ^Board, player: ^Player) {
 	// }
 }
 
-tick_simulation :: proc(queue: ^Queue, player: ^Player, board: ^Board) {
-	if len(queue.selected) < 1 {
+tick_simulation :: proc(game_state: ^GameState) {
+	if len(game_state.queue.selected) < 1 {
 		is_simulation_running = false
 		simulation_cooldown = 0
-		end_turn(queue, player)
+		end_turn(game_state)
 		return
 	}
 
-	player.prev_grid_pos = player.grid_pos
+	game_state.player.prev_grid_pos = game_state.player.grid_pos
 
-	card := pop_front(&queue.selected)
-	process_card(&card, player, board, queue)
+	card := pop_front(&game_state.queue.selected)
+	process_card(&card, game_state)
 
-	tick_enemies(board, player)
+	tick_enemies(game_state)
 }
 
-update_simulation :: proc(dt: f32, queue: ^Queue, player: ^Player, board: ^Board) {
+update_simulation :: proc(dt: f32, game_state: ^GameState) {
 	if !is_simulation_running {
 		return
 	}
@@ -223,21 +223,21 @@ update_simulation :: proc(dt: f32, queue: ^Queue, player: ^Player, board: ^Board
 	simulation_cooldown -= dt
 
 	if simulation_cooldown <= 0 {
-		tick_simulation(queue, player, board)
+		tick_simulation(game_state)
 		simulation_cooldown += 1.0 // 1 second
 	}
 }
 
-run_simulation :: proc(queue: ^Queue) {
-	if (len(queue.selected) < 1) {
-		tick_enemies(&board, &player)
+run_simulation :: proc(game_state: ^GameState) {
+	if (len(game_state.queue.selected) < 1) {
+		tick_enemies(game_state)
 		return
 	}
 
 	is_simulation_running = true
 }
 
-end_turn :: proc(queue: ^Queue, player: ^Player) {
-	give_end_turn_cards(queue, player, played_card_count)
+end_turn :: proc(game_state: ^GameState) {
+	give_end_turn_cards(game_state, played_card_count)
 	played_card_count = 0
 }

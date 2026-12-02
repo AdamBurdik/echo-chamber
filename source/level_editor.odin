@@ -937,7 +937,8 @@ draw_special_tile :: proc(coord: Coord, offset: rl.Vector2, label: string, color
 	)
 }
 
-draw_level_editor :: proc(state: ^LevelEditorState) {
+draw_level_editor :: proc(game_state: ^GameState) {
+	state := &game_state.level_editor_state
 	for coord, tile in state.tiles {
 		texture := get_tile_texture(tile.tile_id)
 

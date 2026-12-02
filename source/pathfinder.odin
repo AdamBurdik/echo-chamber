@@ -27,14 +27,14 @@ heuristic :: proc(a, b: Coord) -> i32 {
 // Finds shortest path from start to end tile using A*
 // Returns list of coords to the target in order.
 // *Does not include starting coord. Includes target node
-search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coord {
+search_path :: proc(game_state: ^GameState, start: Coord, target: Coord) -> [dynamic]Coord {
 	visited: [dynamic]Coord
 
 	if start == target {
 		return visited
 	}
 
-	target_is_walkable := is_tile_walkable(board, target)
+	target_is_walkable := is_tile_walkable(game_state, target)
 
 	// If the target is not walkable (example players tile) and we are already adjacent, return empty path
 	if !target_is_walkable && get_distance(start, target) == 1 {
@@ -99,7 +99,7 @@ search_path :: proc(board: ^Board, start: Coord, target: Coord) -> [dynamic]Coor
 
 		// Check all surrounding neighbors
 		for surrounding in get_surrounding_tiles(current.coord) {
-			if !is_tile_walkable(board, surrounding) do continue
+			if !is_tile_walkable(game_state, surrounding) do continue
 
 			// If already explored, skip
 			if surrounding in explored_tiles {

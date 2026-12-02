@@ -11,6 +11,10 @@ ACTION_QUEUE_HEIGHT :: 203
 ACTION_QUEUE_ORIGIN := rl.Vector2{316, 38}
 ACTION_QUEUE_GAP :: 1
 
+ECHO_QUEUE_ORIGIN := rl.Vector2{398, 38}
+ECHO_QUEUE_WIDTH :: 71
+ECHO_QUEUE_HEIGHT :: 203
+
 CARD_WIDTH :: 69
 CARD_HEIGHT :: 18
 CARD_BOTTOM_MARGIN :: 1 // Offset from bottom of action queue (so its not touching its bottom)
@@ -25,10 +29,12 @@ Queue :: struct {
 }
 
 get_card_rects :: proc(
-	queue: ^Queue,
-	working: [dynamic]Card,
+	game_state: ^GameState,
+	working: ^[dynamic]Card,
 	ignore_selected: bool = false,
 ) -> []CardRect {
+	queue := &game_state.queue
+
 	has_selected_cards := len(queue.selected) > 0
 
 	all := make([]CardRect, len(working), context.temp_allocator)
@@ -55,7 +61,9 @@ get_card_rects :: proc(
 	return all
 }
 
-get_selected_card_rects :: proc(queue: ^Queue) -> []CardRect {
+get_selected_card_rects :: proc(game_state: ^GameState) -> []CardRect {
+	queue := &game_state.queue
+
 	all := make([]CardRect, len(queue.selected), context.temp_allocator)
 
 	offset_y := ACTION_QUEUE_HEIGHT + ACTION_QUEUE_ORIGIN.y - CARD_HEIGHT - CARD_BOTTOM_MARGIN
@@ -72,7 +80,7 @@ get_selected_card_rects :: proc(queue: ^Queue) -> []CardRect {
 	return all
 }
 
-draw_card :: proc(rect: rl.Rectangle, card: ^Card, gameplay_state: ^GameplayState, index: i32) {
+draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index: i32) {
 	color := COLOR_DUST_PURPLE
 	icon_color := COLOR_ROSE
 	if card.is_echo {
@@ -148,15 +156,15 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, gameplay_state: ^GameplayStat
 		text_offset_y += 9
 	}
 
-	is_dragged := gameplay_state.drag_axis == .Vertical && gameplay_state.moved_card_index == index
+	is_dragged := game_state.gameplay_state.drag_axis == .Vertical && game_state.gameplay_state.moved_card_index == index
 	render_handle :=
 		(card.is_hovered || is_dragged) &&
 		!is_simulation_running &&
-		!(gameplay_state.is_moving_card && gameplay_state.moved_card_index != index)
+		!(game_state.gameplay_state.is_moving_card && game_state.gameplay_state.moved_card_index != index)
 
 	// Discard strip: shown on hover, and always on the card being dragged vertically
 	if render_handle {
-		move_offset := math.min(0, math.max(-rect.width + 5, gameplay_state.moved_distance))
+		move_offset := math.min(0, math.max(-rect.width + 5, game_state.gameplay_state.moved_distance))
 
 		handle_x := rect.x + rect.width - 5 + move_offset
 		handle_y := rect.y
@@ -206,22 +214,22 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, gameplay_state: ^GameplayStat
 }
 
 // true if the card with this global index is currently being dragged up or down
-is_dragged_vertically :: proc(gs: ^GameplayState, index: i32) -> bool {
-	return gs.drag_axis == .Vertical && gs.moved_card_index == index
+is_dragged_vertically :: proc(game_state: ^GameState, index: i32) -> bool {
+	return game_state.gameplay_state.drag_axis == .Vertical && game_state.gameplay_state.moved_card_index == index
 }
 
 // Rect of the vertically dragged card. follows the mouse, clamped to the queue
-dragged_card_rect :: proc(rect: rl.Rectangle, gs: ^GameplayState) -> rl.Rectangle {
+dragged_card_rect :: proc(rect: rl.Rectangle, game_state: ^GameState) -> rl.Rectangle {
 	r := rect
 	r.y = clamp(
-		get_mouse_y() - gs.grab_offset_y,
+		get_mouse_y() - game_state.gameplay_state.grab_offset_y,
 		ACTION_QUEUE_ORIGIN.y,
 		ACTION_QUEUE_ORIGIN.y + ACTION_QUEUE_HEIGHT - CARD_HEIGHT,
 	)
 	return r
 }
 
-draw_queue :: proc(queue: ^Queue, gamaplay_state: ^GameplayState) {
+draw_queue :: proc(game_state: ^GameState) {
 	rl.DrawRectangleRec(
 		{
 			ACTION_QUEUE_ORIGIN.x,
@@ -244,16 +252,16 @@ draw_queue :: proc(queue: ^Queue, gamaplay_state: ^GameplayState) {
 
 	index := i32(0)
 
-	for card_rect, i in get_selected_card_rects(queue) {
+	for card_rect, i in get_selected_card_rects(game_state) {
 		rect := card_rect.rect
 		card := card_rect.card
-		if is_dragged_vertically(gamaplay_state, index) {
-			dragged_rect = dragged_card_rect(rect, gamaplay_state)
+		if is_dragged_vertically(game_state, index) {
+			dragged_rect = dragged_card_rect(rect, game_state)
 			dragged_card = card
 			dragged_index = index
 			has_dragged = true
 		} else {
-			draw_card(rect, card, gamaplay_state, index)
+			draw_card(rect, card, game_state, index)
 		}
 		last_card_rect = rect // slot rect, so the label doesnt follow the drag
 		has_selected_cards = true
@@ -279,23 +287,23 @@ draw_queue :: proc(queue: ^Queue, gamaplay_state: ^GameplayState) {
 	}
 
 	// Draw not selected cards
-	for card_rect in get_card_rects(queue, queue.stack) {
+	for card_rect in get_card_rects(game_state, &game_state.queue.stack) {
 		rect := card_rect.rect
 		card := card_rect.card
-		if is_dragged_vertically(gamaplay_state, index) {
-			dragged_rect = dragged_card_rect(rect, gamaplay_state)
+		if is_dragged_vertically(game_state, index) {
+			dragged_rect = dragged_card_rect(rect, game_state)
 			dragged_card = card
 			dragged_index = index
 			has_dragged = true
 		} else {
-			draw_card(rect, card, gamaplay_state, index)
+			draw_card(rect, card, game_state, index)
 		}
 
 		index += 1
 	}
 
 	if has_dragged {
-		draw_card(dragged_rect, dragged_card, gamaplay_state, dragged_index)
+		draw_card(dragged_rect, dragged_card, game_state, dragged_index)
 	}
 
 	// Overlay rectangle when it should be blocked
@@ -310,11 +318,11 @@ draw_queue :: proc(queue: ^Queue, gamaplay_state: ^GameplayState) {
 	}
 
 	// Draw echo queue
-	for card_rect, i in get_card_rects(queue, queue.echo, true) {
+	for card_rect, i in get_card_rects(game_state, &game_state.queue.echo, true) {
 		rect := card_rect.rect
 		rect.x += 82
 		card := card_rect.card
-		draw_card(rect, card, gamaplay_state, i32(i))
+		draw_card(rect, card, game_state, i32(i))
 	}
 }
 
@@ -352,11 +360,12 @@ reset_drag :: proc(gs: ^GameplayState) {
 }
 
 begin_press :: proc(
-	gs: ^GameplayState,
+	game_state: ^GameState,
 	global_index: i32,
 	rect: rl.Rectangle,
 	mouse_x, mouse_y: f32,
 ) {
+	gs := &game_state.gameplay_state
 	gs.is_pressing = true
 	gs.drag_axis = .None
 	gs.moved_card_index = global_index
@@ -463,10 +472,11 @@ reorder_dragged_card :: proc(queue: ^Queue, gs: ^GameplayState, mouse_y: f32) {
 	}
 }
 
-update_drag :: proc(queue: ^Queue, gs: ^GameplayState, mouse_x, mouse_y: f32) {
+update_drag :: proc(game_state: ^GameState, mouse_x, mouse_y: f32) {
+	gs := &game_state.gameplay_state
 	dx := mouse_x - gs.mouse_pos.x
 	dy := mouse_y - gs.mouse_pos.y
-	selected_count := i32(len(queue.selected))
+	selected_count := i32(len(game_state.queue.selected))
 	in_selected := gs.moved_card_index < selected_count
 
 	// Decide what kind of gesture this is
@@ -482,16 +492,16 @@ update_drag :: proc(queue: ^Queue, gs: ^GameplayState, mouse_x, mouse_y: f32) {
 		switch gs.drag_axis {
 		case .None:
 			if in_selected {
-				handle_card_click(queue, &queue.selected[gs.moved_card_index])
+				handle_card_click(&game_state.queue, &game_state.queue.selected[gs.moved_card_index])
 			} else {
-				handle_card_click(queue, &queue.stack[gs.moved_card_index - selected_count])
+				handle_card_click(&game_state.queue, &game_state.queue.stack[gs.moved_card_index - selected_count])
 			}
 		case .Horizontal:
 			if gs.moved_distance < -50 {
 				if in_selected {
-					ordered_remove(&queue.selected, int(gs.moved_card_index))
+					ordered_remove(&game_state.queue.selected, int(gs.moved_card_index))
 				} else {
-					ordered_remove(&queue.stack, int(gs.moved_card_index - selected_count))
+					ordered_remove(&game_state.queue.stack, int(gs.moved_card_index - selected_count))
 				}
 			}
 		case .Vertical:
@@ -507,38 +517,38 @@ update_drag :: proc(queue: ^Queue, gs: ^GameplayState, mouse_x, mouse_y: f32) {
 		gs.is_moving_card = true
 	case .Vertical:
 		gs.is_moving_card = true
-		reorder_dragged_card(queue, gs, mouse_y)
+		reorder_dragged_card(&game_state.queue, gs, mouse_y)
 	}
 }
 
-update_queue :: proc(queue: ^Queue, gameplay_state: ^GameplayState) {
+update_queue :: proc(game_state: ^GameState) {
 	mouse_x := get_mouse_x()
 	mouse_y := get_mouse_y()
 
 	// A card is held down: keep handling that gesture
-	if gameplay_state.is_pressing {
-		update_drag(queue, gameplay_state, mouse_x, mouse_y)
+	if game_state.gameplay_state.is_pressing {
+		update_drag(game_state, mouse_x, mouse_y)
 		return
 	}
 
-	selected_count := i32(len(queue.selected))
+	selected_count := i32(len(game_state.queue.selected))
 
 	// Selected cards: press starts a gesture
-	for card_rect, i in get_selected_card_rects(queue) {
+	for card_rect, i in get_selected_card_rects(game_state) {
 		card := card_rect.card
 		card.is_hovered = check_collision(card_rect.rect, mouse_x, mouse_y)
 		if card.is_hovered && rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
-			begin_press(gameplay_state, i32(i), card_rect.rect, mouse_x, mouse_y)
+			begin_press(game_state, i32(i), card_rect.rect, mouse_x, mouse_y)
 			return
 		}
 	}
 
 	// Stack cards: press starts a gesture (a click without movement selects the card)
-	for card_rect, i in get_card_rects(queue, queue.stack) {
+	for card_rect, i in get_card_rects(game_state, &game_state.queue.stack) {
 		card := card_rect.card
 		card.is_hovered = check_collision(card_rect.rect, mouse_x, mouse_y)
 		if card.is_hovered && rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
-			begin_press(gameplay_state, selected_count + i32(i), card_rect.rect, mouse_x, mouse_y)
+			begin_press(game_state, selected_count + i32(i), card_rect.rect, mouse_x, mouse_y)
 			return
 		}
 	}

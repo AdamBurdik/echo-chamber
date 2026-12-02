@@ -140,10 +140,12 @@ get_level :: proc(id: string) -> (bool, Level) {
 
 load_level_to_board :: proc(
 	level_id: string,
-	board: ^Board,
-	player: ^Player,
+	game_state: ^GameState,
 	entrance_id: string,
 ) {
+	board := &game_state.board
+	player := &game_state.player
+
 	cached, is_cached := board.cached_levels[level_id]
 	if is_cached {
 		board.current_level_id = level_id
@@ -203,7 +205,7 @@ load_level_to_board :: proc(
 	}
 }
 
-transition_to_level :: proc(board: ^Board, next_level: string, entrance_id: string) {
+transition_to_level :: proc(game_state: ^GameState, next_level: string, entrance_id: string) {
 	is_level_transitioning = true
 	level_transition_t = 0
 	next_level_transtion = next_level
@@ -211,19 +213,19 @@ transition_to_level :: proc(board: ^Board, next_level: string, entrance_id: stri
 
 }
 
-get_level_exit_at :: proc(coord: Coord, board: ^Board) -> (bool, LevelExit) {
-	exit, exists := get_current_level(board).exits[coord]
+get_level_exit_at :: proc(coord: Coord, game_state: ^GameState) -> (bool, LevelExit) {
+	exit, exists := get_current_level(game_state).exits[coord]
 	return exists, exit
 }
 
 get_triggers_at :: proc(
 	coord: Coord,
-	board: ^Board,
+	game_state: ^GameState,
 	allocator: runtime.Allocator = context.temp_allocator,
 ) -> [dynamic]LevelTrigger {
 	all := make([dynamic]LevelTrigger, allocator)
 
-	for trigger in get_current_level(board).triggers {
+	for trigger in get_current_level(game_state).triggers {
 		append(&all, trigger)
 	}
 

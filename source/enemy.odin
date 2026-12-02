@@ -22,6 +22,7 @@ EnemyType :: enum {
 
 Enemy :: struct {
 	coord:              Coord,
+	level_id:           string, // In which level the enemy is
 	type:               EnemyType,
 	health:             i32,
 	max_health:         i32,
@@ -94,8 +95,10 @@ get_kill_xp_amount :: proc(enemy: ^Enemy) -> i32 {
 	panic("Unhandled EnemyType case")
 }
 
-draw_enemy :: proc(enemy: ^Enemy, player: ^Player, board: ^Board) {
+draw_enemy :: proc(enemy: ^Enemy, game_state: ^GameState) {
 	texture := get_enemy_texture(enemy)
+	board := &game_state.board
+	player := &game_state.player
 
 	// TODO: fix centering
 	x :=
@@ -144,10 +147,10 @@ draw_enemy :: proc(enemy: ^Enemy, player: ^Player, board: ^Board) {
 	rl.DrawTextureEx(texture, {x, y}, 0, 1, tint)
 }
 
-draw_enemies :: proc(board: ^Board, player: ^Player) {
-	level := get_current_level(board)
+draw_enemies :: proc(game_state: ^GameState) {
+	level := get_current_level(game_state)
 	for &enemy in level.enemies {
-		draw_enemy(&enemy, player, board)
+		draw_enemy(&enemy, game_state)
 	}
 }
 
@@ -207,8 +210,8 @@ update_enemy :: proc(dt: f32, enemy: ^Enemy) {
 
 }
 
-update_enemies :: proc(dt: f32, board: ^Board) {
-	level := get_current_level(board)
+update_enemies :: proc(dt: f32, game_state: ^GameState) {
+	level := get_current_level(game_state)
 	for i := len(level.enemies) - 1; i >= 0; i -= 1 {
 		if level.enemies[i].is_dead {
 			ordered_remove(&level.enemies, i)
@@ -220,7 +223,7 @@ update_enemies :: proc(dt: f32, board: ^Board) {
 	}
 }
 
-jump_enemy :: proc(enemy: ^Enemy, direction: CardinalDirection, amount: i32, board: ^Board) {
+jump_enemy :: proc(enemy: ^Enemy, direction: CardinalDirection, amount: i32, game_state: ^GameState) {
 	if enemy.is_jumping {return}
 
 	enemy.direction = direction
@@ -243,12 +246,12 @@ jump_enemy :: proc(enemy: ^Enemy, direction: CardinalDirection, amount: i32, boa
 }
 
 // Enemy takes damage
-damage_enemy :: proc(enemy: ^Enemy, player: ^Player, damage: i32) {
+damage_enemy :: proc(enemy: ^Enemy, game_state: ^GameState, damage: i32) {
 	enemy.health -= damage
 
 	if (enemy.health <= 0) {
 		enemy.is_dead = true
-		give_xp(player, get_kill_xp_amount(enemy))
+		give_xp(game_state, get_kill_xp_amount(enemy))
 		return
 	}
 
@@ -258,7 +261,7 @@ damage_enemy :: proc(enemy: ^Enemy, player: ^Player, damage: i32) {
 }
 
 // The enemy attacks
-attack_enemy :: proc(enemy: ^Enemy, damage: i32, player: ^Player) {
+attack_enemy :: proc(enemy: ^Enemy, damage: i32, game_state: ^GameState) {
 	if enemy.is_attacking {
 		return
 	}
@@ -269,9 +272,9 @@ attack_enemy :: proc(enemy: ^Enemy, damage: i32, player: ^Player) {
 
 	forward := Coord{enemy.coord.x + i32(dx), enemy.coord.y + i32(dy)}
 
-	if forward == player.grid_pos {
+	if forward == game_state.player.grid_pos {
 		// Player is actually forward, so we can atack him
 		enemy.is_attacking = true
-		damage_player(player, damage)
+		damage_player(&game_state.player, damage)
 	}
 }

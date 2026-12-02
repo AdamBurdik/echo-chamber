@@ -38,15 +38,13 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 	game_state.scene = scene
 	switch scene {
 	case .MAIN_MENU:
-		game_state.scene_state = {}
 	case .GAMEPLAY:
-		game_state.scene_state = GameplayState {
+		game_state.gameplay_state = {
 			moved_card_index = -1,
 		}
 	case .DEATH_SCREEN:
-		game_state.scene_state = {}
 	case .LEVEL_EDITOR:
-		game_state.scene_state = LevelEditorState {
+		game_state.level_editor_state = {
 			hovering_tile_selection = -1,
 			selected_tile           = -1,
 		}
@@ -55,12 +53,11 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 
 update_gameplay_scene :: proc(
 	dt: f32,
-	queue: ^Queue,
-	player: ^Player,
-	board: ^Board,
 	game_state: ^GameState,
-	gameplay_state: ^GameplayState,
 ) {
+	player := &game_state.player
+	board := &game_state.board
+
 	if is_level_transitioning {
 		level_transition_t += dt / LEVEL_TRANSITION_DURATION
 		if level_transition_t >= 1 {
@@ -73,41 +70,41 @@ update_gameplay_scene :: proc(
 				player.hop_y = 0.0
 				player.jump_t = 0.0
 				player.jump_start_offset = {0, 0}
-				load_level_to_board(next_level_transtion, board, player, next_level_entrance)
+				load_level_to_board(next_level_transtion, game_state, next_level_entrance)
 
 			}
 		}
 	} else {
-		update_queue(queue, gameplay_state)
-		update_player(dt, player, board)
-		update_hud(queue)
-		update_simulation(dt, queue, player, board)
-		update_enemies(dt, board)
+		update_queue(game_state)
+		update_player(dt, game_state)
+		update_hud(game_state)
+		update_simulation(dt, game_state)
+		update_enemies(dt, game_state)
 
 		// TODO: Remove
 		if rl.IsKeyReleased(rl.KeyboardKey.W) {
 			player.prev_grid_pos = player.grid_pos
-			jump_player(player, CardinalDirection.UP, 1, board)
-			tick_enemies(board, player)
+			jump_player(game_state, CardinalDirection.UP, 1)
+			tick_enemies(game_state)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.S) {
 			player.prev_grid_pos = player.grid_pos
-			jump_player(player, CardinalDirection.DOWN, 1, board)
-			tick_enemies(board, player)
+			jump_player(game_state, CardinalDirection.DOWN, 1)
+			tick_enemies(game_state)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.A) {
 			player.prev_grid_pos = player.grid_pos
-			jump_player(player, CardinalDirection.LEFT, 1, board)
-			tick_enemies(board, player)
+			jump_player(game_state, CardinalDirection.LEFT, 1)
+			tick_enemies(game_state)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.D) {
 			player.prev_grid_pos = player.grid_pos
-			jump_player(player, CardinalDirection.RIGHT, 1, board)
-			tick_enemies(board, player)
+			jump_player(game_state, CardinalDirection.RIGHT, 1)
+			tick_enemies(game_state)
 		}
 		if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
-			slash_player(player, board, 100)
-			tick_enemies(board, player)
+			slash_player(game_state, 100)
+			tick_enemies(game_state)
 		}
 
 		if rl.IsKeyReleased(rl.KeyboardKey.F3) {
@@ -116,17 +113,12 @@ update_gameplay_scene :: proc(
 	}
 }
 
-draw_gameplay_scene :: proc(
-	queue: ^Queue,
-	player: ^Player,
-	board: ^Board,
-	gameplay_state: ^GameplayState,
-) {
+draw_gameplay_scene :: proc(game_state: ^GameState) {
 	// TODO: Actually draw backdrop
-	draw_board(board, player)
-	draw_enemies(board, player)
+	draw_board(game_state)
+	draw_enemies(game_state)
 
-	draw_queue(queue, gameplay_state)
+	draw_queue(game_state)
 
 	if is_level_transitioning {
 		if level_transition_t < 0.5 {
@@ -142,8 +134,8 @@ draw_gameplay_scene :: proc(
 
 	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 
-	draw_player(player)
-	draw_hud(player)
+	draw_player(game_state)
+	draw_hud(game_state)
 }
 
 

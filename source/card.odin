@@ -91,75 +91,72 @@ get_icon_texture :: proc(icon: CardIcon) -> rl.Texture {
 	panic("unhandled CardIcon type")
 }
 
-create_card_bag :: proc(player: ^Player) -> [dynamic]Card {
+create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 	bag := make([dynamic]Card)
 
+	// Analyze game context
+	level := get_current_level(game_state)
+	enemy_nearby := false
+	for enemy in level.enemies {
+		if get_distance(game_state.player.grid_pos, enemy.coord) <= 5 {
+			enemy_nearby = true
+			break
+		}
+	}
 
+	health_pct := f32(game_state.player.health) / f32(game_state.player.max_health)
+
+	// Movement Cards (More common when exploring, fewer when fighting)
+	move_count := enemy_nearby ? 2 : 5
+	for i := 0; i < move_count; i += 1 {
+		append(
+			&bag,
+			Card {
+				icon    = .ARROW,
+				lines   = [dynamic]string{"Move 1 tile", "forward"},
+				actions = {ActionMove{distance = 1}},
+			},
+		)
+	}
+
+	// Utility / Rotation Cards
 	append(
 		&bag,
 		Card {
-			icon = .ARROW,
-			lines = [dynamic]string{"Move 1 tile", "forward"},
-			actions = {ActionMove{distance = 1}},
-		},
-	)
-	append(
-		&bag,
-		Card {
-			icon = .ARROW,
-			lines = [dynamic]string{"Move 1 tile", "forward"},
-			actions = {ActionMove{distance = 1}},
-		},
-	)
-	append(
-		&bag,
-		Card {
-			icon = .ARROW,
-			lines = [dynamic]string{"Move 1 tile", "forward"},
-			actions = {ActionMove{distance = 1}},
-		},
-	)
-	append(
-		&bag,
-		Card {
-			icon = .ARROW,
-			lines = [dynamic]string{"Move 1 tile", "forward"},
-			actions = {ActionMove{distance = 1}},
-		},
-	)
-	append(
-		&bag,
-		Card {
-			icon = .CLOCKWISE,
-			lines = [dynamic]string{"Rotate right"},
+			icon    = .CLOCKWISE,
+			lines   = [dynamic]string{"Rotate right"},
 			actions = {ActionRotate{anti_clockwise = false}},
 		},
 	)
 	append(
 		&bag,
 		Card {
-			icon = .ANTI_CLOCKWISE,
-			lines = [dynamic]string{"Rotate left"},
-			actions = {ActionRotate{anti_clockwise = true}},
-		},
-	)
-	append(
-		&bag,
-		Card {
-			icon = .ANTI_CLOCKWISE,
-			lines = [dynamic]string{"Rotate left"},
+			icon    = .ANTI_CLOCKWISE,
+			lines   = [dynamic]string{"Rotate left"},
 			actions = {ActionRotate{anti_clockwise = true}},
 		},
 	)
 
-	health_pct := f32(player.health / player.max_health)
+	// Attack Cards (Heavily weighted when enemies are nearby, sparse otherwise)
+	attack_count := enemy_nearby ? 5 : 1
+	for i := 0; i < attack_count; i += 1 {
+		append(
+			&bag,
+			Card {
+				icon    = .SWORD,
+				lines   = [dynamic]string{"Attack forward", "30HP"},
+				actions = {ActionSlash{amount = 30}},
+			},
+		)
+	}
 
+	// Healing Cards (Scaled dynamically based on health)
 	if health_pct < 0.8 {
 		append(
 			&bag,
 			Card {
-				icon = .HEART,
-				lines = [dynamic]string{"Instant heal", "25HP"},
+				icon    = .HEART,
+				lines   = [dynamic]string{"Instant heal", "25HP"},
 				actions = {ActionInstantHeal{amount = 25}},
 			},
 		)
@@ -169,41 +166,24 @@ create_card_bag :: proc(player: ^Player) -> [dynamic]Card {
 			append(
 				&bag,
 				Card {
-					icon = .HEART,
-					lines = [dynamic]string{"Instant heal", "30HP"},
+					icon    = .HEART,
+					lines   = [dynamic]string{"Instant heal", "30HP"},
 					actions = {ActionInstantHeal{amount = 30}},
 				},
 			)
 		}
 	}
 
-	append(
-		&bag,
-		Card {
-			icon = .SWORD,
-			lines = [dynamic]string{"Attack forward", "30HP"},
-			actions = {ActionSlash{amount = 30}},
-		},
-	)
-	append(
-		&bag,
-		Card {
-			icon = .SWORD,
-			lines = [dynamic]string{"Attack forward", "25HP"},
-			actions = {ActionSlash{amount = 25}},
-		},
-	)
-
 	shuffle_slice(bag)
 	return bag
 }
 
-give_end_turn_cards :: proc(queue: ^Queue, player: ^Player, player_card_amount: i32) {
-	bag := create_card_bag(player)
+give_end_turn_cards :: proc(game_state: ^GameState, player_card_amount: i32) {
+	bag := create_card_bag(game_state)
 	defer delete(bag)
 
 	amount_to_give := i32(1)
-	if (len(queue.stack) < 3) {
+	if (len(game_state.queue.stack) < 3) {
 		amount_to_give = 3
 	}
 
@@ -224,6 +204,6 @@ give_end_turn_cards :: proc(queue: ^Queue, player: ^Player, player_card_amount: 
 			actions = slice.clone_to_dynamic(template.actions[:]),
 		}
 
-		append(&queue.stack, new_card)
+		append(&game_state.queue.stack, new_card)
 	}
 }

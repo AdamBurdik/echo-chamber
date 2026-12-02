@@ -67,16 +67,16 @@ get_surrounding_coords :: proc(center: Coord, radius: i32) -> []Coord {
 }
 
 
-get_current_level :: proc(board: ^Board) -> ^CachedLevel {
-	level, exists := &board.cached_levels[board.current_level_id]
+get_current_level :: proc(game_state: ^GameState) -> ^CachedLevel {
+	level, exists := &game_state.board.cached_levels[game_state.board.current_level_id]
 	if !exists {
-		log.panicf("Current level is not cached: %s", board.current_level_id)
+		log.panicf("Current level is not cached: %s", game_state.board.current_level_id)
 	}
 	return level
 }
 
-get_tile :: proc(board: ^Board, coord: Coord) -> (bool, Tile) {
-	level := get_current_level(board)
+get_tile :: proc(game_state: ^GameState, coord: Coord) -> (bool, Tile) {
+	level := get_current_level(game_state)
 	tile, exists := level.tiles[coord]
 	if exists {
 		return true, tile
@@ -85,11 +85,11 @@ get_tile :: proc(board: ^Board, coord: Coord) -> (bool, Tile) {
 	return false, tile
 }
 
-draw_board :: proc(board: ^Board, player: ^Player) {
-	surrounding := get_surrounding_coords(player.grid_pos, BOARD_RENDER_DISTANCE)
+draw_board :: proc(game_state: ^GameState) {
+	surrounding := get_surrounding_coords(game_state.player.grid_pos, BOARD_RENDER_DISTANCE)
 
 	for coord in surrounding {
-		exists, tile := get_tile(board, coord)
+		exists, tile := get_tile(game_state, coord)
 		if !exists {
 			continue
 		}
@@ -97,19 +97,19 @@ draw_board :: proc(board: ^Board, player: ^Player) {
 		grid_x := coord.x
 		grid_y := coord.y
 
-		x := BOARD_ORIGIN.x + f32((grid_x - player.grid_pos.x) * TILE_SIZE) + board.camera_offset.x
-		y := BOARD_ORIGIN.y + f32((grid_y - player.grid_pos.y) * TILE_SIZE) + board.camera_offset.y
+		x := BOARD_ORIGIN.x + f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) + game_state.board.camera_offset.x
+		y := BOARD_ORIGIN.y + f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) + game_state.board.camera_offset.y
 
 		rl.DrawTextureEx(get_tile_texture(tile.tile_id), {x, y}, 0, 1, rl.WHITE)
 	}
 }
 
-get_path_to_player :: proc(board: ^Board, start: Coord, player: ^Player) -> [dynamic]Coord {
-	return search_path(board, start, player.grid_pos)
+get_path_to_player :: proc(game_state: ^GameState, start: Coord) -> [dynamic]Coord {
+	return search_path(game_state, start, game_state.player.grid_pos)
 }
 
-get_enemy_at :: proc(board: ^Board, coord: Coord) -> (bool, ^Enemy) {
-	level := get_current_level(board)
+get_enemy_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, ^Enemy) {
+	level := get_current_level(game_state)
 	for &enemy in level.enemies {
 		if enemy.coord == coord {
 			return true, &enemy
@@ -118,19 +118,19 @@ get_enemy_at :: proc(board: ^Board, coord: Coord) -> (bool, ^Enemy) {
 	return false, {}
 }
 
-is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -> bool {
-	exists, tile := get_tile(board, coord)
+is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool = false) -> bool {
+	exists, tile := get_tile(game_state, coord)
 	if !exists {
 		return false
 	}
 
-	enemy_exists, enemy := get_enemy_at(board, coord)
+	enemy_exists, enemy := get_enemy_at(game_state, coord)
 	if enemy_exists {
 		return false
 	}
 
 	if !is_player {
-		triggers := get_triggers_at(coord, board)
+		triggers := get_triggers_at(coord, game_state)
 		for trigger in triggers {
 			switch v in trigger.instance {
 			case BlockEnemyInstance:
@@ -139,7 +139,7 @@ is_tile_walkable :: proc(board: ^Board, coord: Coord, is_player: bool = false) -
 		}
 
 		// Kinda lazy to pass player instance, so just use it globally
-		if coord == player.grid_pos {
+		if coord == game_state.player.grid_pos {
 			return false
 		}
 	}

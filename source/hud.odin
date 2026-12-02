@@ -18,7 +18,9 @@ PLAYER_XP_BAR_HEIGHT :: 7
 
 begin_button_hovering := false
 
-draw_player_health_bar :: proc(player: ^Player) {
+draw_player_health_bar :: proc(game_state: ^GameState) {
+	player := &game_state.player
+
 	heatlh_text := strings.clone_to_cstring(
 		fmt.tprintf("%d HP", player.health),
 		allocator = context.temp_allocator,
@@ -98,17 +100,29 @@ draw_player_health_bar :: proc(player: ^Player) {
 	}
 }
 
-draw_player_xp_bar :: proc(player: ^Player) {
+draw_player_xp_bar :: proc(game_state: ^GameState) {
+	player := &game_state.player
+
 	xp_text := strings.clone_to_cstring(
 		fmt.tprintf("%d XP", player.experience),
 		allocator = context.temp_allocator,
 	)
 
-	rl.DrawTextEx(tiny5_font, xp_text, {11, PLAYER_XP_BAR_ORIGIN.y + 6}, 9, 0, COLOR_ECHO_HIGHLIGHT)
+	rl.DrawTextEx(
+		tiny5_font,
+		xp_text,
+		{11, PLAYER_XP_BAR_ORIGIN.y + 6},
+		9,
+		0,
+		COLOR_ECHO_HIGHLIGHT,
+	)
 
 	rl.DrawTextEx(
 		tiny5_font,
-		strings.clone_to_cstring(fmt.tprintf("%3d", player.xp_level), allocator = context.temp_allocator),
+		strings.clone_to_cstring(
+			fmt.tprintf("%3d", player.xp_level),
+			allocator = context.temp_allocator,
+		),
 		{51, PLAYER_XP_BAR_ORIGIN.y + 6},
 		9,
 		0,
@@ -153,12 +167,7 @@ draw_player_xp_bar :: proc(player: ^Player) {
 		)
 		// Top line
 		rl.DrawRectangleLinesEx(
-			{
-				PLAYER_XP_BAR_ORIGIN.x,
-				PLAYER_XP_BAR_ORIGIN.y,
-				PLAYER_XP_BAR_WIDTH * xp_pct,
-				1,
-			},
+			{PLAYER_XP_BAR_ORIGIN.x, PLAYER_XP_BAR_ORIGIN.y, PLAYER_XP_BAR_WIDTH * xp_pct, 1},
 			1,
 			COLOR_ECHO_HIGHLIGHT,
 		)
@@ -187,7 +196,9 @@ draw_player_xp_bar :: proc(player: ^Player) {
 	}
 }
 
-draw_hud :: proc(player: ^Player) {
+draw_hud :: proc(game_state: ^GameState) {
+	player := &game_state.player
+
 	// Draw begin button
 	begin_button_x := ACTION_QUEUE_ORIGIN.x + 8
 	begin_button_y := ACTION_QUEUE_ORIGIN.y + ACTION_QUEUE_HEIGHT + 1
@@ -223,11 +234,41 @@ draw_hud :: proc(player: ^Player) {
 		)
 	}
 
-	draw_player_health_bar(player)
-	draw_player_xp_bar(player)
+	draw_player_health_bar(game_state)
+	draw_player_xp_bar(game_state)
+
+	// Stack title
+	text_size = rl.MeasureTextEx(tiny5_font, "Stack", 18, 0)
+
+	rl.DrawTextEx(
+		tiny5_font,
+		"Stack",
+		{
+			ACTION_QUEUE_ORIGIN.x + math.round((ACTION_QUEUE_WIDTH - text_size.x) / 2),
+			ACTION_QUEUE_ORIGIN.y - text_size.y + 1,
+		},
+		18,
+		1,
+		COLOR_CHARTREUSE,
+	)
+
+	// Echo title
+	text_size = rl.MeasureTextEx(tiny5_font, "Echo", 18, 0)
+
+	rl.DrawTextEx(
+		tiny5_font,
+		"Echo",
+		{
+			ECHO_QUEUE_ORIGIN.x + math.round((ECHO_QUEUE_WIDTH - text_size.x) / 2),
+			ECHO_QUEUE_ORIGIN.y - text_size.y + 1,
+		},
+		18,
+		1,
+		COLOR_CHARTREUSE,
+	)
 }
 
-update_hud :: proc(queue: ^Queue) {
+update_hud :: proc(game_state: ^GameState) {
 	mouse_x := get_mouse_x()
 	mouse_y := get_mouse_y()
 
@@ -242,7 +283,7 @@ update_hud :: proc(queue: ^Queue) {
 		begin_button_hovering = true
 
 		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
-			run_simulation(queue)
+			run_simulation(game_state)
 		}
 	} else {
 		begin_button_hovering = false
