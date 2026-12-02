@@ -7,22 +7,26 @@
 package game
 
 import "base:runtime"
-import "core:log"
 import "core:c"
+import "core:log"
 import "core:strings"
+import "core:fmt"
+import "core:encoding/base64"
 
 // These will be linked in by emscripten.
 @(default_calling_convention = "c")
-foreign {
-	fopen  :: proc(filename, mode: cstring) -> ^FILE ---
-	fseek  :: proc(stream: ^FILE, offset: c.long, whence: Whence) -> c.int ---
-	ftell  :: proc(stream: ^FILE) -> c.long ---
+foreign _ {
+	fopen :: proc(filename, mode: cstring) -> ^FILE ---
+	fseek :: proc(stream: ^FILE, offset: c.long, whence: Whence) -> c.int ---
+	ftell :: proc(stream: ^FILE) -> c.long ---
 	fclose :: proc(stream: ^FILE) -> c.int ---
-	fread  :: proc(ptr: rawptr, size: c.size_t, nmemb: c.size_t, stream: ^FILE) -> c.size_t ---
+	fread :: proc(ptr: rawptr, size: c.size_t, nmemb: c.size_t, stream: ^FILE) -> c.size_t ---
 	fwrite :: proc(ptr: rawptr, size: c.size_t, nmemb: c.size_t, stream: ^FILE) -> c.size_t ---
+	emscripten_run_script :: proc(script: cstring) ---
+	emscripten_run_script_string :: proc(script: cstring) -> cstring ---
 }
 
-@(private="file")
+@(private = "file")
 FILE :: struct {}
 
 Whence :: enum c.int {
@@ -32,7 +36,14 @@ Whence :: enum c.int {
 }
 
 // Similar to raylib's LoadFileData
-_read_entire_file :: proc(name: string, allocator := context.allocator, loc := #caller_location) -> (data: []byte, success: bool) {
+_read_entire_file :: proc(
+	name: string,
+	allocator := context.allocator,
+	loc := #caller_location,
+) -> (
+	data: []byte,
+	success: bool,
+) {
 	if name == "" {
 		log.error("No file name provided")
 		return
@@ -103,7 +114,38 @@ _write_entire_file :: proc(name: string, data: []byte, truncate := true) -> (suc
 		log.errorf("File partially written, wrote %v out of %v bytes", bytes_written, len(data))
 		return
 	}
-	
+
 	log.debugf("File written successfully: %v", name)
 	return true
+}
+
+_read_persistent_file :: proc(name: string, allocator := context.allocator) -> (bool, []byte) {
+    js_code := fmt.tprintf(`window.loadGameFromBrowser("%s")`, name)
+    cstr := emscripten_run_script_string(strings.clone_to_cstring(js_code, context.temp_allocator))
+    if cstr == nil {
+        return false, nil
+    }
+    
+    base64_str := string(cstr)
+    if len(base64_str) == 0 {
+        return false, nil
+    }
+
+    decoded_bytes, err := base64.decode(base64_str, allocator = allocator)
+    if err != nil {
+        return false, nil
+    }
+
+    return true, decoded_bytes
+}
+
+_write_persistent_file :: proc(name: string, data: []byte) -> bool {
+    base64_str, err := base64.encode(data, base64.ENC_TABLE, context.temp_allocator)
+    if err != nil {
+        return false
+    }
+    
+    js_code := fmt.tprintf(`window.saveGameToBrowser("%s", "%s");`, name, base64_str)
+    emscripten_run_script(strings.clone_to_cstring(js_code, context.temp_allocator))
+    return true
 }

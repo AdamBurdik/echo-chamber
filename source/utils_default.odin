@@ -14,3 +14,16 @@ _read_entire_file :: proc(name: string, allocator := context.allocator, loc := #
 _write_entire_file :: proc(name: string, data: []byte, truncate := true) -> (success: bool) {
 	return os.write_entire_file(name, data, truncate = truncate) == nil
 }
+
+_read_persistent_file :: proc(name: string, allocator := context.allocator) -> (bool, []byte) {
+    data, error := os.read_entire_file_from_path(name, allocator)
+    if error != nil {
+        return false, nil
+    }
+    return true, data
+}
+
+_write_persistent_file :: proc(name: string, data: []byte) -> bool {
+    err := os.write_entire_file(name, data)
+    return err == nil
+}

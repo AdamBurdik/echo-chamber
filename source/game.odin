@@ -30,6 +30,7 @@ GameState :: struct {
 	board:              Board,
 	queue:              Queue,
 	player:             Player,
+	progress:           GameProgress,
 }
 
 init :: proc(
@@ -65,6 +66,8 @@ init :: proc(
 		xp_level         = 2,
 		level_multiplier = 1,
 	}
+
+	game_state.progress = load_game_progress(&game_state)
 
 	run = true
 	rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})

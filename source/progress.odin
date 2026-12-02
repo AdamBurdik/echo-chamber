@@ -1,9 +1,43 @@
 package game
 
+import "core:encoding/json"
+import "core:log"
+
 GameProgress :: struct {
 	echo_shards: i32,
 }
 
-give_echo_shards :: proc() {
-    
+load_game_progress :: proc(game_state: ^GameState) -> GameProgress {
+	success, data := read_persistent_file("echo_chamber_datasave_v1", context.temp_allocator)
+	if !success {
+		log.info("No game progress file, creating new one")
+		return {}
+	}
+
+	progress: GameProgress = {}
+
+	err := json.unmarshal(data, &progress)
+	if err != nil {
+		log.panicf("Failed to parse game progress data: %v", err)
+	}
+
+	return progress
+}
+
+save_game_progress :: proc(game_state: ^GameState) {
+	data, err := json.marshal(game_state.progress, {pretty = true}, context.temp_allocator)
+	if err != nil {
+		log.panicf("Failed to marshal level: %v", err)
+	}
+
+	if !write_persistent_file("echo_chamber_datasave_v1", data) {
+		log.panicf("Failed to save game progress")
+	}
+	log.info("Game progress saved")
+}
+
+give_echo_shards :: proc(game_state: ^GameState, amount: i32) {
+	game_state.progress.echo_shards += amount
+	save_game_progress(game_state)
+
 }

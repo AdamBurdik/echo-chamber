@@ -252,6 +252,7 @@ damage_enemy :: proc(enemy: ^Enemy, game_state: ^GameState, damage: i32) {
 	if (enemy.health <= 0) {
 		enemy.is_dead = true
 		give_xp(game_state, get_kill_xp_amount(enemy))
+		give_echo_shards(game_state, 10)
 		return
 	}
 

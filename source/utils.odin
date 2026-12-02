@@ -22,3 +22,11 @@ random_color :: proc() -> rl.Color {
 		255,
 	}
 }
+
+read_persistent_file :: proc(name: string, allocator := context.allocator) -> (bool, []byte) {
+	return _read_persistent_file(name, allocator)
+}
+
+write_persistent_file :: proc(name: string, data: []byte) -> bool {
+	return _write_persistent_file(name, data)
+}
