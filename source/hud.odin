@@ -2,19 +2,22 @@ package game
 
 import "core:fmt"
 import math "core:math"
+import "core:strconv"
 import "core:strings"
 import rl "vendor:raylib"
 
 BEGIN_BUTTON_WIDTH :: 137
 BEGIN_BUTTON_HEIGHT :: 14
 
-PLAYER_HEALTH_BAR_ORIGIN :: rl.Vector2{11, 50}
+PLAYER_HEALTH_BAR_ORIGIN :: rl.Vector2{11, 60}
 PLAYER_HEALTH_BAR_WIDTH :: 47
 PLAYER_HEALTH_BAR_HEIGHT :: 7
 
-PLAYER_XP_BAR_ORIGIN :: rl.Vector2{11, 67}
+PLAYER_XP_BAR_ORIGIN :: rl.Vector2{11, 77}
 PLAYER_XP_BAR_WIDTH :: 47
 PLAYER_XP_BAR_HEIGHT :: 7
+
+PLAYER_PROFILE_CARD_ORIGIN :: rl.Vector2{10, 32}
 
 begin_button_hovering := false
 
@@ -26,7 +29,14 @@ draw_player_health_bar :: proc(game_state: ^GameState) {
 		allocator = context.temp_allocator,
 	)
 
-	rl.DrawTextEx(tiny5_font, heatlh_text, {11, 56}, 9, 0, COLOR_RED)
+	rl.DrawTextEx(
+		tiny5_font,
+		heatlh_text,
+		{PLAYER_HEALTH_BAR_ORIGIN.x, PLAYER_HEALTH_BAR_ORIGIN.y + 6},
+		9,
+		0,
+		COLOR_RED,
+	)
 
 	// 100%         player.max_health
 	// x  %         player.current_health
@@ -196,6 +206,46 @@ draw_player_xp_bar :: proc(game_state: ^GameState) {
 	}
 }
 
+draw_player_profile_card :: proc(game_state: ^GameState) {
+	rl.DrawTextEx(
+		tiny5_font,
+		"alice",
+		{PLAYER_PROFILE_CARD_ORIGIN.x + 18, PLAYER_PROFILE_CARD_ORIGIN.y},
+		9,
+		0,
+		COLOR_ROSE,
+	)
+
+	buf: [32]u8
+	text := strconv.write_int(buf[:], i64(game_state.progress.echo_shards), 10)
+	text_raw := strings.clone_to_cstring(text, context.temp_allocator)
+
+	text_size := rl.MeasureTextEx(tiny5_font, text_raw, 9, 0)
+
+	rl.DrawTextEx(
+		tiny5_font,
+		text_raw,
+		{
+			PLAYER_PROFILE_CARD_ORIGIN.x + 18,
+			PLAYER_PROFILE_CARD_ORIGIN.y + 8,
+		},
+		9,
+		0,
+		COLOR_ECHO_BG,
+	)
+
+	rl.DrawTextureEx(
+		echo_shards_icon_texture,
+		{
+			PLAYER_PROFILE_CARD_ORIGIN.x + 19 + text_size.x,
+			PLAYER_PROFILE_CARD_ORIGIN.y + 10,
+		},
+		0,
+		1,
+		COLOR_ECHO_BG,
+	)
+}
+
 draw_hud :: proc(game_state: ^GameState) {
 	player := &game_state.player
 
@@ -236,6 +286,7 @@ draw_hud :: proc(game_state: ^GameState) {
 
 	draw_player_health_bar(game_state)
 	draw_player_xp_bar(game_state)
+	draw_player_profile_card(game_state)
 
 	// Stack title
 	text_size = rl.MeasureTextEx(tiny5_font, "Stack", 18, 0)
