@@ -1,13 +1,9 @@
 package game
 
 Unlockable :: enum {
-	TIER_2_CARDS,
-	TIER_3_CARDS,
-	TIER_4_CARDS,
-	TIER_5_CARDS,
+	TIER_2_ATTACK_CARDS,
 	SPIN_ATTACK,
 	SPIKE_TRAP,
-
 }
 
 has_unlockable :: proc(game_state: ^GameState, unlockable: Unlockable) -> bool {

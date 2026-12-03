@@ -240,7 +240,7 @@ draw_player_profile_card :: proc(game_state: ^GameState) {
 	)
 }
 
-draw_hud :: proc(game_state: ^GameState) {
+draw_hud :: proc(game_state: ^GameState, draw_queue: bool = true) {
 	player := &game_state.player
 
 	// Draw begin button
@@ -254,63 +254,65 @@ draw_hud :: proc(game_state: ^GameState) {
 		text_color = COLOR_ROSE
 	}
 
-	rl.DrawTextEx(
-		tiny5_font,
-		"<< BEGIN RUN >>",
-		{
-			// Again... rounding cause the text is wierd when doing using factions idk
-			begin_button_x + math.round((BEGIN_BUTTON_WIDTH - text_size.x) / 2),
-			begin_button_y + (math.round(BEGIN_BUTTON_HEIGHT - text_size.y) / 2),
-		},
-		18,
-		0,
-		text_color,
-	)
+	if draw_queue {
+		rl.DrawTextEx(
+			tiny5_font,
+			"<< BEGIN RUN >>",
+			{
+				// Again... rounding cause the text is wierd when doing using factions idk
+				begin_button_x + math.round((BEGIN_BUTTON_WIDTH - text_size.x) / 2),
+				begin_button_y + (math.round(BEGIN_BUTTON_HEIGHT - text_size.y) / 2),
+			},
+			18,
+			0,
+			text_color,
+		)
 
-	// Overlay rectangle when it should be blocked
-	if is_simulation_running {
-		rl.DrawRectangle(
-			i32(begin_button_x),
-			i32(begin_button_y),
-			BEGIN_BUTTON_WIDTH,
-			BEGIN_BUTTON_HEIGHT,
-			COLOR_BLOCKED_OVERLAY,
+		// Overlay rectangle when it should be blocked
+		if is_simulation_running {
+			rl.DrawRectangle(
+				i32(begin_button_x),
+				i32(begin_button_y),
+				BEGIN_BUTTON_WIDTH,
+				BEGIN_BUTTON_HEIGHT,
+				COLOR_BLOCKED_OVERLAY,
+			)
+		}
+
+		// Stack title
+		text_size = rl.MeasureTextEx(tiny5_font, "Stack", 18, 0)
+
+		rl.DrawTextEx(
+			tiny5_font,
+			"Stack",
+			{
+				ACTION_QUEUE_ORIGIN.x + math.round((ACTION_QUEUE_WIDTH - text_size.x) / 2),
+				ACTION_QUEUE_ORIGIN.y - text_size.y + 1,
+			},
+			18,
+			1,
+			COLOR_CHARTREUSE,
+		)
+
+		// Echo title
+		text_size = rl.MeasureTextEx(tiny5_font, "Echo", 18, 0)
+
+		rl.DrawTextEx(
+			tiny5_font,
+			"Echo",
+			{
+				ECHO_QUEUE_ORIGIN.x + math.round((ECHO_QUEUE_WIDTH - text_size.x) / 2),
+				ECHO_QUEUE_ORIGIN.y - text_size.y + 1,
+			},
+			18,
+			1,
+			COLOR_CHARTREUSE,
 		)
 	}
 
 	draw_player_health_bar(game_state)
 	draw_player_xp_bar(game_state)
 	draw_player_profile_card(game_state)
-
-	// Stack title
-	text_size = rl.MeasureTextEx(tiny5_font, "Stack", 18, 0)
-
-	rl.DrawTextEx(
-		tiny5_font,
-		"Stack",
-		{
-			ACTION_QUEUE_ORIGIN.x + math.round((ACTION_QUEUE_WIDTH - text_size.x) / 2),
-			ACTION_QUEUE_ORIGIN.y - text_size.y + 1,
-		},
-		18,
-		1,
-		COLOR_CHARTREUSE,
-	)
-
-	// Echo title
-	text_size = rl.MeasureTextEx(tiny5_font, "Echo", 18, 0)
-
-	rl.DrawTextEx(
-		tiny5_font,
-		"Echo",
-		{
-			ECHO_QUEUE_ORIGIN.x + math.round((ECHO_QUEUE_WIDTH - text_size.x) / 2),
-			ECHO_QUEUE_ORIGIN.y - text_size.y + 1,
-		},
-		18,
-		1,
-		COLOR_CHARTREUSE,
-	)
 }
 
 update_hud :: proc(game_state: ^GameState) {

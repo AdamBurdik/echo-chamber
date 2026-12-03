@@ -64,6 +64,7 @@ interactable_tile_texture: rl.Texture
 
 player_idle: DirectionalEntity
 backdrop_texture: rl.Texture
+market_backdrop_texture: rl.Texture
 
 // Icons
 anti_clockwise_icon_texture: rl.Texture
@@ -76,6 +77,7 @@ spikes_icon_texture: rl.Texture
 sword_icon_texture: rl.Texture
 bin_icon_texture: rl.Texture
 echo_shards_icon_texture: rl.Texture
+echo_shards_double_icon_texture: rl.Texture
 
 // Fonts
 tiny5_font: rl.Font
@@ -160,6 +162,7 @@ load_assets :: proc() {
 
 	player_idle = load_directional_entity("player_idle")
 	backdrop_texture = load_texture("root/backdrop.png")
+	market_backdrop_texture = load_texture("root/market_backdrop.png")
 	// tiny5_font = load_font("fonts/tiny5.ttf", 32)
 	// m3x6_font = load_font("fonts/m3x6_font.ttf", 32)
 	// TODO: Load fonts from bundled directory somehow idk
@@ -181,6 +184,7 @@ load_assets :: proc() {
 	sword_icon_texture = load_texture("icons/sword.png")
 	bin_icon_texture = load_texture("icons/bin.png")
 	echo_shards_icon_texture = load_texture("icons/echo_shards.png")
+	echo_shards_double_icon_texture = load_texture("icons/echo_shards_2x.png")
 
 	goblin_idle = load_directional_entity("goblin_idle")
 	cultist_idle = load_directional_entity("cultist_idle")

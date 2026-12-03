@@ -1,3 +1,5 @@
+#+feature dynamic-literals
+
 package game
 
 import rl "vendor:raylib"
@@ -7,6 +9,7 @@ Scene :: enum {
 	GAMEPLAY,
 	DEATH_SCREEN,
 	LEVEL_EDITOR,
+	MARKET,
 }
 
 DragAxis :: enum {
@@ -32,6 +35,7 @@ GameplayState :: struct {
 SceneState :: union {
 	GameplayState,
 	LevelEditorState,
+	MarketState,
 }
 
 switch_scene :: proc(game_state: ^GameState, scene: Scene) {
@@ -48,13 +52,53 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 			hovering_tile_selection = -1,
 			selected_tile           = -1,
 		}
+	case .MARKET:
+		game_state.market_state = {
+			hovering_purchase_button = -1,
+			transition_t = 1,
+			transitioning_state = .IN,
+			purchables = {
+				PurchableCard{
+					title = "Spin Attack",
+					icon = CardIcon.SWORD,
+					lines = {
+						"Spin attack", "30 HP",
+					},
+					description = {
+						"Attacks all 8", "surrounding tiles",
+					},
+					price = 0,
+					unlockable = Unlockable.SPIN_ATTACK,
+				},
+				PurchableUpgrade{
+					title = "DMG Upgrade",
+					description = {
+						"All attack cards will", "be improved",
+					},
+					footer = {
+						"1x -> 1.5x",
+					},
+					price = 90,
+					unlockable = Unlockable.TIER_2_ATTACK_CARDS,
+				},
+				PurchableCard{
+					title = "Spin Attack",
+					icon = CardIcon.SWORD,
+					lines = {
+						"Spin attack", "30 HP",
+					},
+					description = {
+						"Attacks all 8", "surrounding tiles",
+					},
+					price = 254250,
+					unlockable = Unlockable.SPIN_ATTACK,
+				},
+			},
+		}
 	}
 }
 
-update_gameplay_scene :: proc(
-	dt: f32,
-	game_state: ^GameState,
-) {
+update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 	player := &game_state.player
 	board := &game_state.board
 

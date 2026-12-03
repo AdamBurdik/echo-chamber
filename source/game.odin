@@ -27,6 +27,7 @@ GameState :: struct {
 	scene:              Scene,
 	gameplay_state:     GameplayState,
 	level_editor_state: LevelEditorState,
+	market_state:       MarketState,
 	board:              Board,
 	queue:              Queue,
 	player:             Player,
@@ -85,6 +86,10 @@ init :: proc(
 update :: proc() {
 	dt := rl.GetFrameTime()
 
+	if rl.IsKeyPressed(rl.KeyboardKey.F4) {
+		switch_scene(&game_state, .MARKET)
+	}
+
 	sourceRec := rl.Rectangle{0, 0, VIRTUAL_WIDTH, -VIRTUAL_HEIGHT}
 	destRec := rl.Rectangle{0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT}
 	origin := rl.Vector2{0, 0}
@@ -97,6 +102,8 @@ update :: proc() {
 	case .DEATH_SCREEN:
 	case .LEVEL_EDITOR:
 		update_level_editor(&game_state.level_editor_state)
+	case .MARKET:
+		update_market(dt, &game_state)
 	}
 
 	// -- Virtual Drawing --
@@ -111,6 +118,8 @@ update :: proc() {
 		case .DEATH_SCREEN:
 		case .LEVEL_EDITOR:
 			draw_level_editor(&game_state)
+		case .MARKET:
+			draw_market(&game_state)
 		}
 	}
 	rl.EndTextureMode()
@@ -121,21 +130,23 @@ update :: proc() {
 		rl.ClearBackground({0, 0, 0, 255})
 		rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, origin, 0, rl.WHITE)
 
-		rl.DrawText(
-			strings.clone_to_cstring(
-				fmt.tprintf(
-					"Player pos: %d; %d",
-					game_state.player.grid_pos.x,
-					game_state.player.grid_pos.y,
+		when ODIN_DEBUG {
+			rl.DrawText(
+				strings.clone_to_cstring(
+					fmt.tprintf(
+						"Player pos: %d; %d",
+						game_state.player.grid_pos.x,
+						game_state.player.grid_pos.y,
+					),
+					allocator = context.temp_allocator,
 				),
-				allocator = context.temp_allocator,
-			),
-			10,
-			10,
-			30,
-			rl.GREEN,
-		)
-		rl.DrawFPS(10, 50)
+				10,
+				10,
+				30,
+				rl.GREEN,
+			)
+			rl.DrawFPS(10, 50)
+		}
 	}
 
 	rl.EndDrawing()

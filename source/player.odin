@@ -142,8 +142,7 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 			for trigger in get_triggers_at(game_state.player.target_grid_pos, game_state) {
 				#partial switch trigger.type {
 				case .ENTER_BASIC_MARKET:
-					// TODO: Transition into market UI
-					log.infof("Enter market ")
+					switch_scene(game_state, .MARKET)
 				}
 			}
 		}
