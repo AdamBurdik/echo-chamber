@@ -132,9 +132,9 @@ is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool =
 	if !is_player {
 		triggers := get_triggers_at(coord, game_state)
 		for trigger in triggers {
-			switch v in trigger.instance {
-			case BlockEnemyInstance:
-				return false
+			#partial switch trigger.type {
+				case .BLOCK_ENEMY:
+					return false
 			}
 		}
 

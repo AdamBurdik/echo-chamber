@@ -1,5 +1,6 @@
 package game
 
+import "core:log"
 import math "core:math"
 import "core:strings"
 import rl "vendor:raylib"
@@ -131,9 +132,19 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 			game_state.player.jump_t = 0.0
 			game_state.player.jump_start_offset = {0, 0}
 
+			// Check exits
 			exists, exit := get_level_exit_at(game_state.player.target_grid_pos, game_state)
 			if exists {
 				transition_to_level(game_state, exit.next_level, exit.entrance_id)
+			}
+
+			// Check triggers
+			for trigger in get_triggers_at(game_state.player.target_grid_pos, game_state) {
+				#partial switch trigger.type {
+				case .ENTER_BASIC_MARKET:
+					// TODO: Transition into market UI
+					log.infof("Enter market ")
+				}
 			}
 		}
 	}
@@ -180,7 +191,7 @@ jump_player :: proc(game_state: ^GameState, direction: CardinalDirection, amount
 		game_state.player.grid_pos.y + i32(dir_vector.y) * amount,
 	}
 
-	if !is_tile_walkable(game_state, target_grid_pos) {
+	if !is_tile_walkable(game_state, target_grid_pos, is_player = true) {
 		return
 	}
 
@@ -199,8 +210,12 @@ jump_player :: proc(game_state: ^GameState, direction: CardinalDirection, amount
 	game_state.player.is_jumping = true
 	game_state.player.jump_t = 0.0
 }
+
 rotate_player :: proc(game_state: ^GameState, anti_clockwise: bool) {
-	game_state.player.direction = get_rotated_direction(game_state.player.direction, anti_clockwise)
+	game_state.player.direction = get_rotated_direction(
+		game_state.player.direction,
+		anti_clockwise,
+	)
 }
 
 slash_player :: proc(game_state: ^GameState, damage: i32) {
@@ -214,7 +229,10 @@ slash_player :: proc(game_state: ^GameState, damage: i32) {
 	dx := i32(dir_vector.x)
 	dy := i32(dir_vector.y)
 
-	forward := Coord{game_state.player.grid_pos.x + i32(dx), game_state.player.grid_pos.y + i32(dy)}
+	forward := Coord {
+		game_state.player.grid_pos.x + i32(dx),
+		game_state.player.grid_pos.y + i32(dy),
+	}
 
 	forward_left := Coord{forward.x - dy, forward.y + dx}
 	forward_right := Coord{forward.x + dy, forward.y - dx}
@@ -244,7 +262,10 @@ damage_player :: proc(player: ^Player, damage: i32) {
 }
 
 heal_player :: proc(game_state: ^GameState, amount: i32) {
-	game_state.player.health = math.min(game_state.player.max_health, game_state.player.health + amount)
+	game_state.player.health = math.min(
+		game_state.player.max_health,
+		game_state.player.health + amount,
+	)
 }
 
 player_say :: proc(game_state: ^GameState, message: string) {
@@ -255,7 +276,10 @@ player_say :: proc(game_state: ^GameState, message: string) {
 give_xp :: proc(game_state: ^GameState, amount: i32) {
 	game_state.player.experience += i32(f32(amount) * game_state.player.level_multiplier)
 	if game_state.player.experience >= game_state.player.required_xp {
-		game_state.player.experience = math.max(0, game_state.player.experience - game_state.player.required_xp)
+		game_state.player.experience = math.max(
+			0,
+			game_state.player.experience - game_state.player.required_xp,
+		)
 		game_state.player.xp_level += 1
 		game_state.player.level_multiplier += 0.25
 	}

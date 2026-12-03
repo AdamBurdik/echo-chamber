@@ -178,6 +178,8 @@ tick_enemies :: proc(game_state: ^GameState) {
 		case .CULTIST:
 			tick_cultist_enemy(&enemy, game_state)
 		// TODO: implement this ig
+		case .VILLAGER:
+			// Villager should be just idle
 		}
 	}
 

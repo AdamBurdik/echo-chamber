@@ -60,6 +60,8 @@ exit_down_tile_texture: rl.Texture
 exit_left_tile_texture: rl.Texture
 exit_right_tile_texture: rl.Texture
 
+interactable_tile_texture: rl.Texture
+
 player_idle: DirectionalEntity
 backdrop_texture: rl.Texture
 
@@ -86,6 +88,7 @@ cultist_summon: DirectionalEntity
 slime_full: DirectionalEntity
 slime_half: DirectionalEntity
 slime_quarter: DirectionalEntity
+villager_idle: DirectionalEntity
 
 // Effects
 slash_effect: AnimationFrames
@@ -141,6 +144,7 @@ init_assets :: proc() {
 	add_assets("slime_full_idle", ASSETS_FULL_IDLE_SLIME)
 	add_assets("slime_half_idle", ASSETS_HALF_IDLE_SLIME)
 	add_assets("slime_quarter_idle", ASSETS_QUARTER_IDLE_SLIME)
+	add_assets("villager_idle", ASSETS_IDLE_PLAYER)
 	add_assets("effects_slash", ASSETS_EFFECTS_SLASH)
 	add_assets("effects_summoning_circle", ASSETS_EFFECTS_SUMMONING_CIRCLE)
 }
@@ -152,6 +156,7 @@ load_assets :: proc() {
 	exit_up_tile_texture = load_texture("tiles/exit_up.png")
 	exit_left_tile_texture = load_texture("tiles/exit_left.png")
 	exit_right_tile_texture = load_texture("tiles/exit_right.png")
+	interactable_tile_texture = load_texture("tiles/interactable.png")
 
 	player_idle = load_directional_entity("player_idle")
 	backdrop_texture = load_texture("root/backdrop.png")
@@ -183,6 +188,7 @@ load_assets :: proc() {
 	slime_full = load_directional_entity("slime_full_idle")
 	slime_half = load_directional_entity("slime_half_idle")
 	slime_quarter = load_directional_entity("slime_quarter_idle")
+	villager_idle = load_directional_entity("villager_idle")
 
 	slash_effect = load_frames("effects_slash")
 	summoning_circle_effect = load_frames("effects_summoning_circle")
@@ -253,6 +259,7 @@ get_tile_texture :: proc(tile_id: i32) -> rl.Texture {
 	case 2: return exit_right_tile_texture
 	case 3: return exit_down_tile_texture
 	case 4: return exit_left_tile_texture
+	case 5: return interactable_tile_texture
 	}
 
 	log.panicf("No tile texture found for %d", tile_id)

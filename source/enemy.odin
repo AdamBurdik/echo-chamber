@@ -18,6 +18,7 @@ EnemyType :: enum {
 	SLIME_HALF,
 	SLIME_QUARTER,
 	CULTIST,
+	VILLAGER,
 }
 
 Enemy :: struct {
@@ -70,6 +71,8 @@ get_enemy_texture :: proc(enemy: ^Enemy) -> rl.Texture {
 			return get_texture_from_directional_entity(&cultist_summon, direction)
 		}
 		return get_texture_from_directional_entity(&cultist_idle, direction)
+	case .VILLAGER:
+		return get_texture_from_directional_entity(&villager_idle, direction)
 	}
 	panic("Unhandled EnemyType case")
 }
@@ -91,6 +94,8 @@ get_kill_xp_amount :: proc(enemy: ^Enemy) -> i32 {
 			return 20
 		}
 		return 15
+	case .VILLAGER:
+		return 0
 	}
 	panic("Unhandled EnemyType case")
 }
@@ -223,7 +228,12 @@ update_enemies :: proc(dt: f32, game_state: ^GameState) {
 	}
 }
 
-jump_enemy :: proc(enemy: ^Enemy, direction: CardinalDirection, amount: i32, game_state: ^GameState) {
+jump_enemy :: proc(
+	enemy: ^Enemy,
+	direction: CardinalDirection,
+	amount: i32,
+	game_state: ^GameState,
+) {
 	if enemy.is_jumping {return}
 
 	enemy.direction = direction
@@ -252,7 +262,7 @@ damage_enemy :: proc(enemy: ^Enemy, game_state: ^GameState, damage: i32) {
 	if (enemy.health <= 0) {
 		enemy.is_dead = true
 		give_xp(game_state, get_kill_xp_amount(enemy))
-		give_echo_shards(game_state, 10)
+		give_echo_shards(game_state, ECHO_SHARDS_ON_KILL)
 		return
 	}
 

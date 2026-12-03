@@ -9,7 +9,7 @@ import "core:strconv"
 import "core:strings"
 import rl "vendor:raylib"
 
-TILE_TEXTURE_COUNT :: 4
+TILE_TEXTURE_COUNT :: 5
 TILE_SELECTION_MARGIN_TOP: f32 : 30
 TILE_SELECTION_MARGIN_LEFT: f32 : 5
 TILE_SELECTION_GAP: i32 : 3
@@ -27,11 +27,15 @@ SpecialTool :: enum {
 	None,
 	Entrance,
 	Exit,
-	BlockTrigger,
+	Trigger,
 	Spawn,
 }
 
-SPECIAL_TOOLS :: [4]SpecialTool{.Entrance, .Exit, .BlockTrigger, .Spawn}
+SPECIAL_TOOLS :: [4]SpecialTool{.Entrance, .Exit, .Trigger, .Spawn}
+
+TRIGGER_BUTTON_INDEX :: 2
+TRIGGER_MENU_WIDTH: f32 : 120
+TRIGGER_ROW_HEIGHT: f32 : 20
 
 PromptKind :: enum {
 	None,
@@ -40,6 +44,7 @@ PromptKind :: enum {
 	Enemy,
 	Saving,
 	Spawn,
+	Triggers,
 }
 
 PromptField :: struct {
@@ -61,6 +66,8 @@ Prompt :: struct {
 	deletable:      bool,
 	enemy_type:     EnemyType,
 	direction:      CardinalDirection,
+	trigger_count:  int,
+	trigger_slots:  [8]int,
 }
 
 LevelBrowser :: struct {
@@ -97,9 +104,12 @@ LevelEditorState :: struct {
 	is_moving_camera:        bool,
 	moving_mouse_pos:        rl.Vector2,
 	is_saving_level:         bool,
+	wait_mouse_release:      bool,
 
-	// Trigers
+	// Triggers
 	triggers:                [dynamic]LevelTrigger,
+	trigger_type:            LevelTriggerType,
+	trigger_menu_open:       bool,
 }
 
 load_level :: proc(state: ^LevelEditorState, path: string) -> bool {
@@ -205,6 +215,7 @@ clear_selection :: proc(state: ^LevelEditorState) {
 	state.is_placing_tiles = false
 	state.is_placing_enemies = false
 	state.special_tool = .None
+	state.trigger_menu_open = false
 }
 
 special_button_rect :: proc(i: int) -> rl.Rectangle {
@@ -246,14 +257,30 @@ special_tool_name :: proc(tool: SpecialTool) -> cstring {
 		return "Entrance"
 	case .Exit:
 		return "Exit"
-	case .BlockTrigger:
-		return "Block"
+	case .Trigger:
+		return "Triggers >"
 	case .Spawn:
 		return "Spawn"
 	case .None:
 		return ""
 	}
 	return ""
+}
+
+trigger_menu_rect :: proc() -> rl.Rectangle {
+	anchor := special_button_rect(TRIGGER_BUTTON_INDEX)
+	height := f32(len(LevelTriggerType)) * (SPECIAL_BUTTON_HEIGHT + f32(TILE_SELECTION_GAP)) + 3
+	return {anchor.x + anchor.width + 5, anchor.y, TRIGGER_MENU_WIDTH, height}
+}
+
+trigger_menu_item_rect :: proc(i: int) -> rl.Rectangle {
+	menu := trigger_menu_rect()
+	return {
+		menu.x + 3,
+		menu.y + 3 + f32(i) * (SPECIAL_BUTTON_HEIGHT + f32(TILE_SELECTION_GAP)),
+		menu.width - 6,
+		SPECIAL_BUTTON_HEIGHT,
+	}
 }
 
 enemy_cell_pos :: proc(i: int) -> rl.Vector2 {
@@ -304,29 +331,53 @@ set_labels :: proc(p: ^Prompt, labels: ..string) {
 	}
 }
 
-add_block_trigger :: proc(state: ^LevelEditorState, coord: Coord) {
+trigger_type_name :: proc(type: LevelTriggerType) -> string {
+	switch type {
+	case .BLOCK_ENEMY:
+		return "Block Enemy"
+	case .ENTER_BASIC_MARKET:
+		return "Enter Basic Market"
+	}
+	return ""
+}
+
+trigger_type_label :: proc(type: LevelTriggerType) -> string {
+	switch type {
+	case .BLOCK_ENEMY:
+		return "Block"
+	case .ENTER_BASIC_MARKET:
+		return "Market"
+	}
+	return ""
+}
+
+add_trigger :: proc(state: ^LevelEditorState, coord: Coord, type: LevelTriggerType) {
 	for trigger in state.triggers {
-		if _, ok := trigger.instance.(BlockEnemyInstance); ok && trigger.coord == coord {
+		if trigger.coord == coord && trigger.type == type {
 			return
 		}
 	}
-	append(&state.triggers, LevelTrigger{coord = coord, instance = BlockEnemyInstance{}})
+	append(&state.triggers, LevelTrigger{coord = coord, type = type})
 }
 
-remove_triggers_at :: proc(state: ^LevelEditorState, coord: Coord) {
-	for i := len(state.triggers) - 1; i >= 0; i -= 1 {
-		if state.triggers[i].coord == coord {
-			unordered_remove(&state.triggers, i)
+refresh_trigger_prompt :: proc(state: ^LevelEditorState) -> bool {
+	p := &state.prompt
+	p.trigger_count = 0
+	for trigger, i in state.triggers {
+		if trigger.coord != p.coord || p.trigger_count >= len(p.trigger_slots) {
+			continue
 		}
+		p.trigger_slots[p.trigger_count] = i
+		p.trigger_count += 1
 	}
+	return p.trigger_count > 0
 }
 
-trigger_label :: proc(trigger: LevelTrigger) -> string {
-	switch _ in trigger.instance {
-	case BlockEnemyInstance:
-		return "Block"
+open_triggers_prompt :: proc(state: ^LevelEditorState, coord: Coord) {
+	open_prompt(state, .Triggers, coord)
+	if !refresh_trigger_prompt(state) {
+		state.prompt.active = false
 	}
-	return ""
 }
 
 open_prompt :: proc(state: ^LevelEditorState, kind: PromptKind, coord := Coord{}) {
@@ -353,7 +404,7 @@ open_prompt :: proc(state: ^LevelEditorState, kind: PromptKind, coord := Coord{}
 		set_labels(p, "Spawn chance (0-1)")
 		p.with_picker = true
 		set_field(&p.fields[0], 1)
-	case .None:
+	case .Triggers, .None:
 	}
 
 	// drop the key that opened the prompt (ctrl+S would type an "s")
@@ -382,7 +433,7 @@ placement_prompt :: proc(state: ^LevelEditorState) -> PromptKind {
 		return .Exit
 	case .Spawn:
 		return .Spawn
-	case .None, .BlockTrigger:
+	case .None, .Trigger:
 	}
 	return .None
 }
@@ -428,7 +479,7 @@ submit_prompt :: proc(state: ^LevelEditorState) {
 		}
 	case .Saving:
 		save_level(state, field_text(&p.fields[0]))
-	case .None:
+	case .Triggers, .None:
 	}
 
 	p.active = false
@@ -444,13 +495,18 @@ delete_prompt_target :: proc(state: ^LevelEditorState) {
 		delete_key(&state.exits, p.coord)
 	case .Enemy:
 		delete_key(&state.entities, p.coord)
-	case .Saving, .Spawn, .None:
+	case .Saving, .Spawn, .Triggers, .None:
 	}
 
 	p.active = false
 }
 
 prompt_box :: proc(p: ^Prompt) -> rl.Rectangle {
+	if p.kind == .Triggers {
+		height := 26 + f32(p.trigger_count) * TRIGGER_ROW_HEIGHT
+		return {VIRTUAL_WIDTH / 2 - 100, VIRTUAL_HEIGHT / 2 - height / 2, 200, height}
+	}
+
 	height := f32(p.count) * 26 + 10
 	if p.with_direction {
 		height += 26
@@ -477,6 +533,16 @@ enemy_pick_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	return {box.x + 6 + f32(i) * (size + 3), box.y + 6 + f32(p.count) * 26 + 12, size, size}
 }
 
+trigger_row_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
+	box := prompt_box(p)
+	return {box.x + 6, box.y + 20 + f32(i) * TRIGGER_ROW_HEIGHT, box.width - 12, TRIGGER_ROW_HEIGHT - 4}
+}
+
+trigger_delete_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
+	row := trigger_row_rect(p, i)
+	return {row.x + row.width - 44, row.y, 44, row.height}
+}
+
 delete_rect :: proc(p: ^Prompt) -> rl.Rectangle {
 	box := prompt_box(p)
 	return {box.x + 6, box.y + box.height - 20, 60, 16}
@@ -488,6 +554,22 @@ update_prompt :: proc(state: ^LevelEditorState) {
 
 	if rl.IsKeyPressed(rl.KeyboardKey.ESCAPE) {
 		p.active = false
+		return
+	}
+
+	if p.kind == .Triggers {
+		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+			mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
+			for i in 0 ..< p.trigger_count {
+				if rl.CheckCollisionPointRec(mouse, trigger_delete_rect(p, i)) {
+					ordered_remove(&state.triggers, p.trigger_slots[i])
+					if !refresh_trigger_prompt(state) {
+						p.active = false
+					}
+					return
+				}
+			}
+		}
 		return
 	}
 
@@ -542,7 +624,8 @@ update_prompt :: proc(state: ^LevelEditorState) {
 	}
 }
 
-prompt_ui :: proc(p: ^Prompt) {
+prompt_ui :: proc(state: ^LevelEditorState) {
+	p := &state.prompt
 	rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Fade(rl.BLACK, 0.5))
 
 	box := prompt_box(p)
@@ -550,6 +633,31 @@ prompt_ui :: proc(p: ^Prompt) {
 	rl.DrawRectangleLinesEx(box, 1, rl.WHITE)
 
 	mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
+
+	if p.kind == .Triggers {
+		title := fmt.ctprintf("Triggers (%d, %d)", p.coord.x, p.coord.y)
+		rl.DrawText(title, i32(box.x) + 6, i32(box.y) + 6, 10, rl.WHITE)
+
+		for i in 0 ..< p.trigger_count {
+			trigger := state.triggers[p.trigger_slots[i]]
+			row := trigger_row_rect(p, i)
+			name := strings.clone_to_cstring(
+				trigger_type_name(trigger.type),
+				allocator = context.temp_allocator,
+			)
+
+			rl.DrawRectangleRec(row, rl.GRAY)
+			rl.DrawText(name, i32(row.x) + 4, i32(row.y) + 3, 10, rl.WHITE)
+
+			del := trigger_delete_rect(p, i)
+			rl.DrawRectangleRec(del, rl.MAROON)
+			rl.DrawText("Delete", i32(del.x) + 6, i32(del.y) + 4, 8, rl.WHITE)
+			if rl.CheckCollisionPointRec(mouse, del) {
+				rl.DrawRectangleLinesEx(del, 1, rl.ORANGE)
+			}
+		}
+		return
+	}
 
 	for i in 0 ..< p.count {
 		field := &p.fields[i]
@@ -768,11 +876,19 @@ browser_ui :: proc(state: ^LevelEditorState) {
 update_level_editor :: proc(state: ^LevelEditorState) {
 	if state.prompt.active {
 		update_prompt(state)
+		state.wait_mouse_release = true
 		return
 	}
 	if state.browser.active {
 		update_browser(state)
+		state.wait_mouse_release = true
 		return
+	}
+	if state.wait_mouse_release {
+		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) || rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
+			return
+		}
+		state.wait_mouse_release = false
 	}
 
 	mouse_x := get_mouse_x()
@@ -780,6 +896,25 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 
 	state.hovering_tile_selection = -1
 	state.hovering_enemy = -1
+
+	if state.trigger_menu_open && rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+		mouse := rl.Vector2{mouse_x, mouse_y}
+		state.trigger_menu_open = false
+		state.wait_mouse_release = true
+
+		for trigger_type in LevelTriggerType {
+			if rl.CheckCollisionPointRec(mouse, trigger_menu_item_rect(int(trigger_type))) {
+				clear_selection(state)
+				state.special_tool = .Trigger
+				state.trigger_type = trigger_type
+				return
+			}
+		}
+		if rl.CheckCollisionPointRec(mouse, special_button_rect(TRIGGER_BUTTON_INDEX)) ||
+		   mouse_x > 100 {
+			return
+		}
+	}
 
 	if rl.IsKeyDown(rl.KeyboardKey.LEFT_CONTROL) {
 		if rl.IsKeyPressed(rl.KeyboardKey.D) {
@@ -831,8 +966,16 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 			return
 		}
 
-		if state.special_tool == .BlockTrigger && rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
-			add_block_trigger(state, coord)
+		if state.special_tool == .Trigger {
+			if rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
+				add_trigger(state, coord, state.trigger_type)
+			}
+			if rl.IsMouseButtonPressed(rl.MouseButton.RIGHT) {
+				open_triggers_prompt(state, coord)
+				if state.prompt.active {
+					return
+				}
+			}
 		}
 
 		if state.is_placing_enemies && rl.IsMouseButtonPressed(rl.MouseButton.RIGHT) {
@@ -850,8 +993,7 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 			case .Entrance, .Exit:
 				delete_key(&state.entrances, coord)
 				delete_key(&state.exits, coord)
-			case .BlockTrigger:
-				remove_triggers_at(state, coord)
+			case .Trigger:
 			case .Spawn:
 				delete_key(&state.spawns, coord)
 			case .None:
@@ -909,8 +1051,12 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 	for tool, idx in SPECIAL_TOOLS {
 		if rl.CheckCollisionPointRec({mouse_x, mouse_y}, special_button_rect(idx)) {
 			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
-				clear_selection(state)
-				state.special_tool = tool
+				if tool == .Trigger {
+					state.trigger_menu_open = true
+				} else {
+					clear_selection(state)
+					state.special_tool = tool
+				}
 			}
 		}
 	}
@@ -922,7 +1068,13 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 	}
 }
 
-draw_special_tile :: proc(coord: Coord, offset: rl.Vector2, label: string, color: rl.Color) {
+draw_special_tile :: proc(
+	coord: Coord,
+	offset: rl.Vector2,
+	label: string,
+	color: rl.Color,
+	line: i32 = 0,
+) {
 	x := coord.x * TILE_SIZE + i32(offset.x)
 	y := coord.y * TILE_SIZE + i32(offset.y)
 
@@ -931,7 +1083,7 @@ draw_special_tile :: proc(coord: Coord, offset: rl.Vector2, label: string, color
 	rl.DrawText(
 		strings.clone_to_cstring(label, allocator = context.temp_allocator),
 		x + 2,
-		y + 2,
+		y + 2 + line * 8,
 		8,
 		rl.WHITE,
 	)
@@ -960,8 +1112,17 @@ draw_level_editor :: proc(game_state: ^GameState) {
 	for coord, exit in state.exits {
 		draw_special_tile(coord, state.camera_offset, exit.next_level, rl.SKYBLUE)
 	}
+	stacked := make(map[Coord]i32, allocator = context.temp_allocator)
 	for trigger in state.triggers {
-		draw_special_tile(trigger.coord, state.camera_offset, trigger_label(trigger), rl.YELLOW)
+		line := stacked[trigger.coord]
+		stacked[trigger.coord] = line + 1
+		draw_special_tile(
+			trigger.coord,
+			state.camera_offset,
+			trigger_type_label(trigger.type),
+			rl.YELLOW,
+			line,
+		)
 	}
 	for coord, spawn in state.spawns {
 		label := fmt.tprintf("S %d%%", i32(spawn.chance * 100))
@@ -1041,14 +1202,42 @@ draw_level_editor :: proc(game_state: ^GameState) {
 	mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
 	for tool, idx in SPECIAL_TOOLS {
 		rect := special_button_rect(idx)
+		name := special_tool_name(tool)
+		if tool == .Trigger && state.special_tool == .Trigger {
+			name = fmt.ctprintf("Trig: %s", trigger_type_label(state.trigger_type))
+		}
 		rl.DrawRectangleRec(rect, rl.DARKGRAY)
-		rl.DrawText(special_tool_name(tool), i32(rect.x) + 4, i32(rect.y) + 5, 10, rl.WHITE)
+		rl.DrawText(name, i32(rect.x) + 4, i32(rect.y) + 5, 10, rl.WHITE)
 
 		if rl.CheckCollisionPointRec(mouse, rect) {
 			rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
 		}
 		if state.special_tool == tool {
 			rl.DrawRectangleLinesEx(rect, 1, rl.RED)
+		}
+	}
+
+	if state.trigger_menu_open {
+		menu := trigger_menu_rect()
+		rl.DrawRectangleRec(menu, rl.DARKGRAY)
+		rl.DrawRectangleLinesEx(menu, 1, rl.WHITE)
+
+		for trigger_type in LevelTriggerType {
+			rect := trigger_menu_item_rect(int(trigger_type))
+			name := strings.clone_to_cstring(
+				trigger_type_name(trigger_type),
+				allocator = context.temp_allocator,
+			)
+
+			rl.DrawRectangleRec(rect, rl.GRAY)
+			rl.DrawText(name, i32(rect.x) + 4, i32(rect.y) + 5, 10, rl.WHITE)
+
+			if rl.CheckCollisionPointRec(mouse, rect) {
+				rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
+			}
+			if state.special_tool == .Trigger && state.trigger_type == trigger_type {
+				rl.DrawRectangleLinesEx(rect, 1, rl.RED)
+			}
 		}
 	}
 
@@ -1064,7 +1253,7 @@ draw_level_editor :: proc(game_state: ^GameState) {
 	}
 
 	if state.prompt.active {
-		prompt_ui(&state.prompt)
+		prompt_ui(state)
 	}
 }
 

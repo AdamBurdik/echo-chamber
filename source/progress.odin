@@ -3,8 +3,12 @@ package game
 import "core:encoding/json"
 import "core:log"
 
+ECHO_SHARDS_ON_LEVEL_DISCOVERY :: 4
+ECHO_SHARDS_ON_KILL :: 8
+
 GameProgress :: struct {
 	echo_shards: i32,
+	unlockables: [dynamic]Unlockable,
 }
 
 load_game_progress :: proc(game_state: ^GameState) -> GameProgress {

@@ -51,15 +51,14 @@ LevelEntity :: struct {
 	direction:  CardinalDirection,
 }
 
-BlockEnemyInstance :: struct {}
-
-LevelTriggerInstance :: union {
-	BlockEnemyInstance,
+LevelTriggerType :: enum {
+	BLOCK_ENEMY,
+	ENTER_BASIC_MARKET,
 }
 
 LevelTrigger :: struct {
 	coord:    Coord,
-	instance: LevelTriggerInstance,
+	type:     LevelTriggerType,
 }
 
 LevelSpawn :: struct {
@@ -138,11 +137,7 @@ get_level :: proc(id: string) -> (bool, Level) {
 	return exists, level
 }
 
-load_level_to_board :: proc(
-	level_id: string,
-	game_state: ^GameState,
-	entrance_id: string,
-) {
+load_level_to_board :: proc(level_id: string, game_state: ^GameState, entrance_id: string) {
 	board := &game_state.board
 	player := &game_state.player
 
@@ -181,7 +176,7 @@ load_level_to_board :: proc(
 
 		cached_level.tiles[coord] = Tile{level_tile.type}
 	}
-	
+
 	log.info("Spawning entities in spawns")
 	for spawn in level.spawns {
 		log.infof("Attempt to spawn enemy")
@@ -203,6 +198,8 @@ load_level_to_board :: proc(
 			)
 		}
 	}
+
+	give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
 }
 
 transition_to_level :: proc(game_state: ^GameState, next_level: string, entrance_id: string) {
@@ -226,7 +223,9 @@ get_triggers_at :: proc(
 	all := make([dynamic]LevelTrigger, allocator)
 
 	for trigger in get_current_level(game_state).triggers {
-		append(&all, trigger)
+		if trigger.coord == coord {
+			append(&all, trigger)
+		}
 	}
 
 	return all
