@@ -90,7 +90,7 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 
 	icon_texture := get_icon_texture(card.icon)
 
-	rl.DrawRectangle(i32(rect.x), i32(rect.y), i32(rect.width), i32(rect.height), color)
+	rl.DrawRectangleRec({rect.x, rect.y, rect.width, rect.height}, color)
 	if card.is_echo {
 		// Draw echo borders
 
@@ -135,7 +135,7 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 		icon_texture,
 		{
 			rect.x + rect.width - f32(icon_texture.width) - 4,
-			rect.y + (rect.height - f32(icon_texture.height)) / 2 - 1,
+			math.round(rect.y + (rect.height - f32(icon_texture.height)) / 2 - 1),
 		},
 		0,
 		1,
@@ -147,7 +147,7 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 		rl.DrawTextEx(
 			tiny5_font,
 			strings.clone_to_cstring(line, allocator = context.temp_allocator),
-			{rect.x + 2, rect.y + text_offset_y},
+			{rect.x + 2, math.round(rect.y + text_offset_y)},
 			9,
 			0,
 			COLOR_CHARTREUSE,
@@ -156,15 +156,21 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 		text_offset_y += 9
 	}
 
-	is_dragged := game_state.gameplay_state.drag_axis == .Vertical && game_state.gameplay_state.moved_card_index == index
+	is_dragged :=
+		game_state.gameplay_state.drag_axis == .Vertical &&
+		game_state.gameplay_state.moved_card_index == index
 	render_handle :=
 		(card.is_hovered || is_dragged) &&
 		!is_simulation_running &&
-		!(game_state.gameplay_state.is_moving_card && game_state.gameplay_state.moved_card_index != index)
+		!(game_state.gameplay_state.is_moving_card &&
+				game_state.gameplay_state.moved_card_index != index)
 
 	// Discard strip: shown on hover, and always on the card being dragged vertically
 	if render_handle {
-		move_offset := math.min(0, math.max(-rect.width + 5, game_state.gameplay_state.moved_distance))
+		move_offset := math.min(
+			0,
+			math.max(-rect.width + 5, game_state.gameplay_state.moved_distance),
+		)
 
 		handle_x := rect.x + rect.width - 5 + move_offset
 		handle_y := rect.y
@@ -191,10 +197,7 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 
 		rl.DrawTextureEx(
 			bin_icon_texture,
-			{
-				handle_x + 7,
-				handle_y + f32(bin_icon_texture.height) / 2,
-			},
+			{handle_x + 7, handle_y + f32(bin_icon_texture.height) / 2},
 			0,
 			1,
 			COLOR_DARK_RED,
@@ -215,7 +218,10 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 
 // true if the card with this global index is currently being dragged up or down
 is_dragged_vertically :: proc(game_state: ^GameState, index: i32) -> bool {
-	return game_state.gameplay_state.drag_axis == .Vertical && game_state.gameplay_state.moved_card_index == index
+	return(
+		game_state.gameplay_state.drag_axis == .Vertical &&
+		game_state.gameplay_state.moved_card_index == index \
+	)
 }
 
 // Rect of the vertically dragged card. follows the mouse, clamped to the queue
@@ -231,12 +237,7 @@ dragged_card_rect :: proc(rect: rl.Rectangle, game_state: ^GameState) -> rl.Rect
 
 draw_queue :: proc(game_state: ^GameState) {
 	rl.DrawRectangleRec(
-		{
-			ACTION_QUEUE_ORIGIN.x,
-			ACTION_QUEUE_ORIGIN.y,
-			ACTION_QUEUE_WIDTH,
-			ACTION_QUEUE_HEIGHT,
-		},
+		{ACTION_QUEUE_ORIGIN.x, ACTION_QUEUE_ORIGIN.y, ACTION_QUEUE_WIDTH, ACTION_QUEUE_HEIGHT},
 		COLOR_DEEP_NIGHT,
 	)
 
@@ -492,16 +493,25 @@ update_drag :: proc(game_state: ^GameState, mouse_x, mouse_y: f32) {
 		switch gs.drag_axis {
 		case .None:
 			if in_selected {
-				handle_card_click(&game_state.queue, &game_state.queue.selected[gs.moved_card_index])
+				handle_card_click(
+					&game_state.queue,
+					&game_state.queue.selected[gs.moved_card_index],
+				)
 			} else {
-				handle_card_click(&game_state.queue, &game_state.queue.stack[gs.moved_card_index - selected_count])
+				handle_card_click(
+					&game_state.queue,
+					&game_state.queue.stack[gs.moved_card_index - selected_count],
+				)
 			}
 		case .Horizontal:
 			if gs.moved_distance < -50 {
 				if in_selected {
 					ordered_remove(&game_state.queue.selected, int(gs.moved_card_index))
 				} else {
-					ordered_remove(&game_state.queue.stack, int(gs.moved_card_index - selected_count))
+					ordered_remove(
+						&game_state.queue.stack,
+						int(gs.moved_card_index - selected_count),
+					)
 				}
 			}
 		case .Vertical:
