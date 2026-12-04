@@ -5,16 +5,11 @@ import "core:encoding/json"
 import "core:log"
 import random "core:math/rand"
 
-LEVEL_TRANSITION_DURATION :: 0.8
+TRANSITION_DURATION :: 0.5
 
 ASSETS_LEVELS := #load_directory("../assets/levels")
 
 level_map: map[string]Level
-
-is_level_transitioning := false
-level_transition_t: f32 = 0
-next_level_transtion: string
-next_level_entrance: string
 
 Level :: struct {
 	id:        string,
@@ -203,11 +198,11 @@ load_level_to_board :: proc(level_id: string, game_state: ^GameState, entrance_i
 }
 
 transition_to_level :: proc(game_state: ^GameState, next_level: string, entrance_id: string) {
-	is_level_transitioning = true
-	level_transition_t = 0
-	next_level_transtion = next_level
-	next_level_entrance = entrance_id
-
+	gameplay_state := &game_state.gameplay_state
+	gameplay_state.is_level_transitioning = true
+	gameplay_state.level_transition_next_level = next_level
+	gameplay_state.level_transition_level_entrance = entrance_id
+	gameplay_state.level_transition_t = 0
 }
 
 get_level_exit_at :: proc(coord: Coord, game_state: ^GameState) -> (bool, LevelExit) {

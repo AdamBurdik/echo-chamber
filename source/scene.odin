@@ -20,16 +20,22 @@ DragAxis :: enum {
 
 GameplayState :: struct {
 	// Interactive stuff
-	is_moving_card:   bool,
-	moved_card_index: i32,
-	mouse_pos:        rl.Vector2,
-	moved_distance:   f32,
+	is_moving_card:                  bool,
+	moved_card_index:                i32,
+	mouse_pos:                       rl.Vector2,
+	moved_distance:                  f32,
 
 	// Press / drag tracking
-	is_pressing:      bool,
-	press_on_handle:  bool,
-	drag_axis:        DragAxis,
-	grab_offset_y:    f32, // mouse y minus card top at press time
+	is_pressing:                     bool,
+	press_on_handle:                 bool,
+	drag_axis:                       DragAxis,
+	grab_offset_y:                   f32, // mouse y minus card top at press time
+
+	// Transition
+	is_level_transitioning:          bool,
+	level_transition_t:              f32,
+	level_transition_next_level:     string,
+	level_transition_level_entrance: string,
 }
 
 SceneState :: union {
@@ -55,41 +61,27 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 	case .MARKET:
 		game_state.market_state = {
 			hovering_purchase_button = -1,
-			transition_t = 1,
-			transitioning_state = .IN,
-			purchables = {
-				PurchableCard{
+			purchasables               = {
+				PurchasableCard {
 					title = "Spin Attack",
 					icon = CardIcon.SWORD,
-					lines = {
-						"Spin attack", "30 HP",
-					},
-					description = {
-						"Attacks all 8", "surrounding tiles",
-					},
+					lines = {"Spin attack", "30 HP"},
+					description = {"Attacks all 8", "surrounding tiles"},
 					price = 0,
 					unlockable = Unlockable.SPIN_ATTACK,
 				},
-				PurchableUpgrade{
+				PurchasableUpgrade {
 					title = "DMG Upgrade",
-					description = {
-						"All attack cards will", "be improved",
-					},
-					footer = {
-						"1x -> 1.5x",
-					},
+					description = {"All attack cards will", "be improved"},
+					footer = {"1x -> 1.5x"},
 					price = 90,
 					unlockable = Unlockable.TIER_2_ATTACK_CARDS,
 				},
-				PurchableCard{
+				PurchasableCard {
 					title = "Spin Attack",
 					icon = CardIcon.SWORD,
-					lines = {
-						"Spin attack", "30 HP",
-					},
-					description = {
-						"Attacks all 8", "surrounding tiles",
-					},
+					lines = {"Spin attack", "30 HP"},
+					description = {"Attacks all 8", "surrounding tiles"},
 					price = 254250,
 					unlockable = Unlockable.SPIN_ATTACK,
 				},
@@ -101,21 +93,25 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 	player := &game_state.player
 	board := &game_state.board
+	gameplay_state := &game_state.gameplay_state
 
-	if is_level_transitioning {
-		level_transition_t += dt / LEVEL_TRANSITION_DURATION
-		if level_transition_t >= 1 {
-			is_level_transitioning = false
-			level_transition_t = 0
+	if gameplay_state.is_level_transitioning {
+		gameplay_state.level_transition_t += dt / TRANSITION_DURATION
+		if gameplay_state.level_transition_t >= 1 {
+			gameplay_state.is_level_transitioning = false
+			gameplay_state.level_transition_t = 0
 		}
-		if level_transition_t >= 0.5 {
-			if board.current_level_id != next_level_transtion {
+		if gameplay_state.level_transition_t >= 0.5 {
+			if board.current_level_id != gameplay_state.level_transition_next_level {
 				board.camera_offset = {0, 0}
 				player.hop_y = 0.0
 				player.jump_t = 0.0
 				player.jump_start_offset = {0, 0}
-				load_level_to_board(next_level_transtion, game_state, next_level_entrance)
-
+				load_level_to_board(
+					gameplay_state.level_transition_next_level,
+					game_state,
+					gameplay_state.level_transition_level_entrance,
+				)
 			}
 		}
 	} else {
@@ -158,27 +154,25 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 }
 
 draw_gameplay_scene :: proc(game_state: ^GameState) {
-	// TODO: Actually draw backdrop
 	draw_board(game_state)
 	draw_enemies(game_state)
 
 	draw_queue(game_state)
 
-	if is_level_transitioning {
-		if level_transition_t < 0.5 {
-			alpha := map_range(level_transition_t, 0, 0.5, 0, 255)
+	if game_state.gameplay_state.is_level_transitioning {
+		if game_state.gameplay_state.level_transition_t < 0.5 {
+			alpha := map_range(game_state.gameplay_state.level_transition_t, 0, 0.5, 0, 255)
 
-			rl.DrawRectangle(65, 20, 240, 240, rl.Color{0, 0, 0, u8(alpha)})
+			rl.DrawRectangle(70, 23, 232, 232, rl.Color{0, 0, 0, u8(alpha)})
 		} else {
-			alpha := map_range(level_transition_t, 0.5, 1, 255, 0)
+			alpha := map_range(game_state.gameplay_state.level_transition_t, 0.5, 1, 255, 0)
 
-			rl.DrawRectangle(65, 20, 240, 240, rl.Color{0, 0, 0, u8(alpha)})
+			rl.DrawRectangle(70, 23, 232, 232, rl.Color{0, 0, 0, u8(alpha)})
 		}
 	}
 
-	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
-
 	draw_player(game_state)
+	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 	draw_hud(game_state)
 }
 

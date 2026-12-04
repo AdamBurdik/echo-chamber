@@ -24,14 +24,19 @@ virtual_texture: rl.RenderTexture
 game_state: GameState
 
 GameState :: struct {
-	scene:              Scene,
-	gameplay_state:     GameplayState,
-	level_editor_state: LevelEditorState,
-	market_state:       MarketState,
-	board:              Board,
-	queue:              Queue,
-	player:             Player,
-	progress:           GameProgress,
+	scene:                 Scene,
+	gameplay_state:        GameplayState,
+	level_editor_state:    LevelEditorState,
+	market_state:          MarketState,
+	board:                 Board,
+	queue:                 Queue,
+	player:                Player,
+	progress:              GameProgress,
+
+	// Transition
+	is_transitioning:      bool,
+	transition_t:          f32,
+	next_transition_scene: Scene,
 }
 
 init :: proc(
@@ -86,8 +91,20 @@ init :: proc(
 update :: proc() {
 	dt := rl.GetFrameTime()
 
+	if game_state.is_transitioning {
+		game_state.transition_t += dt / TRANSITION_DURATION
+		if game_state.transition_t >= 1 {
+			game_state.is_transitioning = false
+			game_state.transition_t = 0
+		}
+		if game_state.transition_t >= 0.5 {
+			switch_scene(&game_state, game_state.next_transition_scene)
+		}
+	}
+
 	if rl.IsKeyPressed(rl.KeyboardKey.F4) {
-		switch_scene(&game_state, .MARKET)
+		// switch_scene(&game_state, .MARKET)
+		transition_to_market(&game_state)
 	}
 
 	sourceRec := rl.Rectangle{0, 0, VIRTUAL_WIDTH, -VIRTUAL_HEIGHT}
@@ -120,6 +137,18 @@ update :: proc() {
 			draw_level_editor(&game_state)
 		case .MARKET:
 			draw_market(&game_state)
+		}
+
+		if game_state.is_transitioning {
+			if game_state.transition_t < 0.5 {
+				alpha := map_range(game_state.transition_t, 0, 0.5, 0, 255)
+
+				rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
+			} else {
+				alpha := map_range(game_state.transition_t, 0.5, 1, 255, 0)
+
+				rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
+			}
 		}
 	}
 	rl.EndTextureMode()

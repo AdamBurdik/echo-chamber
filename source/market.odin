@@ -10,22 +10,13 @@ COLUMN_ORIGIN :: rl.Vector2{101, 97}
 COLUMN_WIDTH :: 93
 COLUMN_HEIGHT :: 120
 GAP :: 21
-TRANSITION_DURATION :: 0.5
-
-TransitionState :: enum {
-	DISABLED,
-	IN,
-	OUT,
-}
 
 MarketState :: struct {
-	purchables:               [3]Purchable,
+	purchasables:               [3]Purchasable,
 	hovering_purchase_button: i32,
-	transitioning_state:      TransitionState,
-	transition_t:             f32,
 }
 
-PurchableCard :: struct {
+PurchasableCard :: struct {
 	title:       string,
 	icon:        CardIcon,
 	lines:       [dynamic]string,
@@ -34,7 +25,7 @@ PurchableCard :: struct {
 	unlockable:  Unlockable,
 }
 
-PurchableUpgrade :: struct {
+PurchasableUpgrade :: struct {
 	title:       string,
 	description: [dynamic]string,
 	footer:      [dynamic]string,
@@ -42,14 +33,14 @@ PurchableUpgrade :: struct {
 	unlockable:  Unlockable,
 }
 
-Purchable :: union {
-	PurchableCard,
-	PurchableUpgrade,
+Purchasable :: union {
+	PurchasableCard,
+	PurchasableUpgrade,
 }
 
-draw_purchable_card :: proc(
+draw_purchasable_card :: proc(
 	game_state: ^GameState,
-	card: ^PurchableCard,
+	card: ^PurchasableCard,
 	origin: rl.Vector2,
 	is_hovering: bool,
 	is_sold_out: bool,
@@ -170,9 +161,9 @@ draw_purchable_card :: proc(
 	}
 }
 
-draw_purchable_upgrade :: proc(
+draw_purchasable_upgrade :: proc(
 	game_state: ^GameState,
-	upgrade: ^PurchableUpgrade,
+	upgrade: ^PurchasableUpgrade,
 	origin: rl.Vector2,
 	is_hovering: bool,
 	is_sold_out: bool,
@@ -301,20 +292,20 @@ draw_market :: proc(game_state: ^GameState) {
 	rl.DrawTexture(market_backdrop_texture, 0, 0, rl.WHITE)
 	draw_hud(game_state, false)
 
-	for &purchable, i in game_state.market_state.purchables {
+	for &purchasable, i in game_state.market_state.purchasables {
 		origin := rl.Vector2{COLUMN_ORIGIN.x + f32(i * COLUMN_WIDTH + i * GAP), COLUMN_ORIGIN.y}
 
-		switch &p in purchable {
-		case PurchableCard:
-			draw_purchable_card(
+		switch &p in purchasable {
+		case PurchasableCard:
+			draw_purchasable_card(
 				game_state,
 				&p,
 				origin,
 				i32(i) == game_state.market_state.hovering_purchase_button,
 				has_unlockable(game_state, p.unlockable),
 			)
-		case PurchableUpgrade:
-			draw_purchable_upgrade(
+		case PurchasableUpgrade:
+			draw_purchasable_upgrade(
 				game_state,
 				&p,
 				origin,
@@ -323,6 +314,18 @@ draw_market :: proc(game_state: ^GameState) {
 			)
 		}
 	}
+
+	// if game_state.gameplay_state.is_transitioning {
+	// 	if game_state.gameplay_state.transition_t < 0.5 {
+	// 		alpha := map_range(game_state.gameplay_state.transition_t, 0, 0.5, 0, 255)
+
+	// 		// rl.DrawRectangle(70, 23, 376, 232, rl.Color{0, 0, 0, u8(alpha)})
+	// 		rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
+	// 	} else {
+	// 		alpha := map_range(game_state.gameplay_state.transition_t, 0.5, 1, 255, 0)
+	// 		rl.DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, rl.Color{0, 0, 0, u8(alpha)})
+	// 	}
+	// }
 
 	// TODO: Fix the transition
 	// if game_state.market_state.transitioning_state != .DISABLED {
@@ -333,7 +336,7 @@ draw_market :: proc(game_state: ^GameState) {
 	// }
 }
 
-buy_purchable_card :: proc(game_state: ^GameState, price: i32, unlockable: Unlockable) {
+buy_purchasable_card :: proc(game_state: ^GameState, price: i32, unlockable: Unlockable) {
 	if game_state.progress.echo_shards < price {
 		log.infof("Not enough echo shards")
 		return
@@ -343,30 +346,17 @@ buy_purchable_card :: proc(game_state: ^GameState, price: i32, unlockable: Unloc
 	give_unlockable(game_state, unlockable)
 }
 
-buy_purchable :: proc(game_state: ^GameState, purchable: ^Purchable) {
-	switch &p in purchable {
-	case PurchableCard:
-		buy_purchable_card(game_state, p.price, p.unlockable)
-	case PurchableUpgrade:
-		buy_purchable_card(game_state, p.price, p.unlockable)
+buy_purchasable :: proc(game_state: ^GameState, purchasable: ^Purchasable) {
+	switch &p in purchasable {
+	case PurchasableCard:
+		buy_purchasable_card(game_state, p.price, p.unlockable)
+	case PurchasableUpgrade:
+		buy_purchasable_card(game_state, p.price, p.unlockable)
 	}
 }
 
 update_market :: proc(dt: f32, game_state: ^GameState) {
 	market_state := &game_state.market_state
-
-	if market_state.transitioning_state == .IN {
-		market_state.transition_t -= dt / TRANSITION_DURATION
-		if market_state.transition_t <= 0 {
-			market_state.transitioning_state = .DISABLED
-		}
-	}
-	if market_state.transitioning_state == .OUT {
-		market_state.transition_t += dt / TRANSITION_DURATION
-		if market_state.transition_t >= 1 {
-			market_state.transitioning_state = .DISABLED
-		}
-	}
 
 	mouse_x := get_mouse_x()
 	mouse_y := get_mouse_y()
@@ -382,12 +372,24 @@ update_market :: proc(dt: f32, game_state: ^GameState) {
 			market_state.hovering_purchase_button = i32(i)
 
 			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
-				buy_purchable(game_state, &market_state.purchables[i])
+				buy_purchasable(game_state, &market_state.purchasables[i])
 			}
 		}
 	}
 
 	if rl.IsKeyPressed(rl.KeyboardKey.ESCAPE) {
-		switch_scene(game_state, .GAMEPLAY)
+		transition_out_of_market(game_state)
 	}
+}
+
+transition_to_market :: proc(game_state: ^GameState) {
+	game_state.is_transitioning = true
+	game_state.transition_t = 0
+	game_state.next_transition_scene = .MARKET
+}
+
+transition_out_of_market :: proc(game_state: ^GameState) {
+	game_state.is_transitioning = true
+	game_state.transition_t = 0
+	game_state.next_transition_scene = .GAMEPLAY
 }
