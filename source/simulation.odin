@@ -38,6 +38,10 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 		case ActionSlash:
 			slash_player(game_state, act.amount)
 			rotation_streak = 0
+		case ActionSpinAttack:
+			spin_attack(game_state, act.damage)
+			rotation_streak = 0
+		case ActionSpikeTrap:
 		}
 	}
 
@@ -179,7 +183,7 @@ tick_enemies :: proc(game_state: ^GameState) {
 			tick_cultist_enemy(&enemy, game_state)
 		// TODO: implement this ig
 		case .VILLAGER:
-			// Villager should be just idle
+		// Villager should be just idle
 		}
 	}
 

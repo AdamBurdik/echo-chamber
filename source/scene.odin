@@ -78,11 +78,11 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 					unlockable = Unlockable.TIER_2_ATTACK_CARDS,
 				},
 				PurchasableCard {
-					title = "Traps",
+					title = "Spike Trap",
 					icon = CardIcon.SPIKES,
 					lines = {"Place spike trap", "10 HP"},
 					description = {"Places spike trap", "infront of you"},
-					price = 90,
+					price = 60,
 					unlockable = Unlockable.SPIKE_TRAP,
 				},
 			},

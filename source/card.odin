@@ -45,12 +45,22 @@ ActionSlash :: struct {
 	amount: i32,
 }
 
+ActionSpikeTrap :: struct {
+	damage: i32,
+}
+
+ActionSpinAttack :: struct {
+	damage: i32,
+}
+
 CardAction :: union {
 	ActionMove,
 	ActionInstantHeal,
 	ActionRegen,
 	ActionRotate,
 	ActionSlash,
+	ActionSpikeTrap,
+	ActionSpinAttack,
 }
 
 Card :: struct {
@@ -148,6 +158,36 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 				actions = {ActionSlash{amount = 30}},
 			},
 		)
+	}
+
+	// Unlockable: Spin Attack
+	if has_unlockable(game_state, .SPIN_ATTACK) {
+		spin_count := enemy_nearby ? 2 : 1
+		for i := 0; i < spin_count; i += 1 {
+			append(
+				&bag,
+				Card {
+					icon    = .SWORD,
+					lines   = [dynamic]string{"Spin attack", "30 HP"},
+					actions = {ActionSpinAttack{damage = 30}},
+				},
+			)
+		}
+	}
+
+	// Unlockable: Spike Trap
+	if has_unlockable(game_state, .SPIKE_TRAP) {
+		trap_count := enemy_nearby ? 2 : 1
+		for i := 0; i < trap_count; i += 1 {
+			append(
+				&bag,
+				Card {
+					icon    = .SPIKES,
+					lines   = [dynamic]string{"Place spike trap", "10 HP"},
+					actions = {ActionSpikeTrap{damage = 10}},
+				},
+			)
+		}
 	}
 
 	// Healing Cards (Scaled dynamically based on health)

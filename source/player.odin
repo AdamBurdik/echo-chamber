@@ -32,6 +32,9 @@ Player :: struct {
 	is_slashing:        bool,
 	slashing_t:         f32, // From 0 to 1
 
+	// Spin slash
+	is_spin_slashing:   bool,
+
 	// Hit overlay
 	hit_overlay_t:      f32,
 
@@ -44,6 +47,30 @@ Player :: struct {
 	// Fun stuff
 	message:            string,
 	message_cooldown_t: f32,
+}
+
+draw_slash_effect :: proc(player: ^Player, player_center: rl.Vector2, direction: CardinalDirection) {
+	frame_index := i32(map_range(player.slashing_t, 0, f32(slash_effect.frame_count)))
+
+	effect := slash_effect.frames[frame_index]
+
+	width := f32(effect.width)
+	height := f32(effect.height)
+
+	source := rl.Rectangle{0, 0, f32(effect.width), f32(effect.height)}
+	// dest := rl.Rectangle{x - f32(effect.width) / 3, y - f32(effect.height) / 1.2, f32(effect.width), f32(effect.height)}
+	dest := rl.Rectangle{player_center.x, player_center.y, width, height}
+	origin := rl.Vector2{width / 2, height / 2 + PLAYER_HEIGHT / 1.1}
+
+
+	rl.DrawTexturePro(
+		effect,
+		source,
+		dest,
+		origin,
+		get_direction_rotation(direction),
+		rl.WHITE,
+	)
 }
 
 draw_player :: proc(game_state: ^GameState) {
@@ -73,27 +100,13 @@ draw_player :: proc(game_state: ^GameState) {
 	rl.DrawTextureEx(texture, {x, y}, 0, 1, tint)
 
 	if player.is_slashing {
-		frame_index := i32(map_range(player.slashing_t, 0, f32(slash_effect.frame_count)))
-
-		effect := slash_effect.frames[frame_index]
-
-		width := f32(effect.width)
-		height := f32(effect.height)
-
-		source := rl.Rectangle{0, 0, f32(effect.width), f32(effect.height)}
-		// dest := rl.Rectangle{x - f32(effect.width) / 3, y - f32(effect.height) / 1.2, f32(effect.width), f32(effect.height)}
-		dest := rl.Rectangle{player_center.x, player_center.y, width, height}
-		origin := rl.Vector2{width / 2, height / 2 + PLAYER_HEIGHT / 1.1}
-
-
-		rl.DrawTexturePro(
-			effect,
-			source,
-			dest,
-			origin,
-			get_direction_rotation(player.direction),
-			rl.WHITE,
-		)
+		draw_slash_effect(player, player_center, player.direction)
+	}
+	if player.is_spin_slashing {
+		draw_slash_effect(player, player_center, .UP)
+		draw_slash_effect(player, player_center, .DOWN)
+		draw_slash_effect(player, player_center, .LEFT)
+		draw_slash_effect(player, player_center, .RIGHT)
 	}
 
 	if player.message_cooldown_t > 0 {
@@ -148,11 +161,12 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 		}
 	}
 
-	if player.is_slashing {
+	if player.is_slashing || player.is_spin_slashing {
 		player.slashing_t += dt / PLAYER_SLASHING_DURATION
 
 		if player.slashing_t >= 1 {
 			player.is_slashing = false
+			player.is_spin_slashing = false
 			player.slashing_t = 0
 		}
 	}
@@ -248,7 +262,24 @@ slash_player :: proc(game_state: ^GameState, damage: i32) {
 		damage_enemy(enemy, game_state, damage)
 
 	}
+}
 
+spin_attack :: proc(game_state: ^GameState, damage: i32) {
+	if game_state.player.is_spin_slashing {
+		return
+	}
+	game_state.player.is_spin_slashing = true
+	game_state.player.slashing_t = 0
+
+	for coord in get_surrounding_coords(game_state.player.grid_pos, 1) {
+		exists, enemy := get_enemy_at(game_state, coord)
+
+		if !exists {
+			continue
+		}
+
+		damage_enemy(enemy, game_state, damage)
+	}
 }
 
 damage_player :: proc(player: ^Player, damage: i32) {
