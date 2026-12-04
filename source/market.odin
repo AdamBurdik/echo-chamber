@@ -89,7 +89,7 @@ draw_purchasable_card :: proc(
 		rl.DrawTextEx(
 			tiny5_font,
 			raw,
-			{origin.x + (COLUMN_WIDTH - text_size.x) / 2, card_y + 20 + text_offset_y},
+			{math.round(origin.x + (COLUMN_WIDTH - text_size.x) / 2), card_y + 20 + text_offset_y},
 			9,
 			0,
 			COLOR_ROSE,
