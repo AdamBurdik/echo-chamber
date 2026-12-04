@@ -76,8 +76,13 @@ init :: proc(
 	game_state.progress = load_game_progress(&game_state)
 
 	run = true
-	rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
-	rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Hello! Odin + Raylib on the web __float__")
+	when ODIN_OS == .JS {
+		rl.SetConfigFlags({.WINDOW_RESIZABLE, .VSYNC_HINT})
+		rl.InitWindow(960, 540, "Game")
+	} else {
+		rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
+		rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Game")
+	}
 	rl.SetExitKey(.KEY_NULL)
 
 	virtual_texture = rl.LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
@@ -106,10 +111,6 @@ update :: proc() {
 		// switch_scene(&game_state, .MARKET)
 		transition_to_market(&game_state)
 	}
-
-	sourceRec := rl.Rectangle{0, 0, VIRTUAL_WIDTH, -VIRTUAL_HEIGHT}
-	destRec := rl.Rectangle{0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT}
-	origin := rl.Vector2{0, 0}
 
 	switch game_state.scene {
 	case .MAIN_MENU:
@@ -156,9 +157,13 @@ update :: proc() {
 	// -- Actual Drawing --
 	rl.BeginDrawing()
 	{
-		rl.ClearBackground({0, 0, 0, 255})
-		rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, origin, 0, rl.WHITE)
+		rl.ClearBackground(COLOR_VOID)
 
+		scale, offset := view_transform()
+		sourceRec := rl.Rectangle{0, 0, VIRTUAL_WIDTH, -VIRTUAL_HEIGHT}
+		destRec := rl.Rectangle{offset.x, offset.y, VIRTUAL_WIDTH * scale, VIRTUAL_HEIGHT * scale}
+		rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, {0, 0}, 0, rl.WHITE)
+		
 		when ODIN_DEBUG {
 			rl.DrawText(
 				strings.clone_to_cstring(
