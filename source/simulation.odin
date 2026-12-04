@@ -9,6 +9,8 @@ CULTIST_MAX_SUMMON_DISTNACE :: 7
 CULTIST_SUMMONING_DURATION :: 3
 CULTIST_SUMMONING_COOLDOWN :: 5
 
+SPIKE_TRAP_DAMAGE :: 30
+
 
 is_simulation_running := false
 simulation_cooldown := f32(0)
@@ -42,6 +44,13 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 			spin_attack(game_state, act.damage)
 			rotation_streak = 0
 		case ActionSpikeTrap:
+			player := &game_state.player
+			dir_vector := get_direction_vector(player.direction)
+			dx := i32(dir_vector.x)
+			dy := i32(dir_vector.y)
+
+			forward := Coord{player.grid_pos.x + i32(dx), player.grid_pos.y + i32(dy)}
+			place_spikes(game_state, forward)
 		}
 	}
 

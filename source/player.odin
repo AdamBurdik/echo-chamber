@@ -158,6 +158,16 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 					transition_to_market(game_state)
 				}
 			}
+
+			// Check traps
+			trap_exists, trap := get_trap_at(game_state, game_state.player.target_grid_pos)
+			if trap_exists {
+				switch trap.type {
+				case .SPIKES:
+					damage_player(&game_state.player, SPIKE_TRAP_DAMAGE)
+					delete_trap(game_state, game_state.player.target_grid_pos)
+				}
+			}
 		}
 	}
 

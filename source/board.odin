@@ -35,6 +35,7 @@ CachedLevel :: struct {
 	entrances: map[Coord]LevelEntrance,
 	triggers:  []LevelTrigger,
 	spawns:    map[Coord]LevelSpawn,
+	traps:     map[Coord]LevelTrap,
 }
 
 Board :: struct {
@@ -66,7 +67,6 @@ get_surrounding_coords :: proc(center: Coord, radius: i32) -> []Coord {
 	return array
 }
 
-
 get_current_level :: proc(game_state: ^GameState) -> ^CachedLevel {
 	level, exists := &game_state.board.cached_levels[game_state.board.current_level_id]
 	if !exists {
@@ -87,6 +87,7 @@ get_tile :: proc(game_state: ^GameState, coord: Coord) -> (bool, Tile) {
 
 draw_board :: proc(game_state: ^GameState) {
 	surrounding := get_surrounding_coords(game_state.player.grid_pos, BOARD_RENDER_DISTANCE)
+	level := get_current_level(game_state)
 
 	for coord in surrounding {
 		exists, tile := get_tile(game_state, coord)
@@ -97,10 +98,25 @@ draw_board :: proc(game_state: ^GameState) {
 		grid_x := coord.x
 		grid_y := coord.y
 
-		x := BOARD_ORIGIN.x + f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) + game_state.board.camera_offset.x
-		y := BOARD_ORIGIN.y + f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) + game_state.board.camera_offset.y
+		x :=
+			BOARD_ORIGIN.x +
+			f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) +
+			game_state.board.camera_offset.x
+		y :=
+			BOARD_ORIGIN.y +
+			f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
+			game_state.board.camera_offset.y
 
 		rl.DrawTextureEx(get_tile_texture(tile.tile_id), {x, y}, 0, 1, rl.WHITE)
+
+		// Draw traps
+		trap, trap_exists := level.traps[coord]
+		if trap_exists {
+			switch trap.type {
+			case .SPIKES:
+				rl.DrawTextureEx(spike_trap, {x, y}, 0, 1, rl.WHITE)
+			}
+		}
 	}
 }
 
@@ -133,8 +149,8 @@ is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool =
 		triggers := get_triggers_at(coord, game_state)
 		for trigger in triggers {
 			#partial switch trigger.type {
-				case .BLOCK_ENEMY:
-					return false
+			case .BLOCK_ENEMY:
+				return false
 			}
 		}
 
@@ -145,4 +161,12 @@ is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool =
 	}
 
 	return true
+}
+
+place_spikes :: proc(game_state: ^GameState, coord: Coord) {
+	level := get_current_level(game_state)
+	level.traps[coord] = {
+		coord = coord,
+		type  = .SPIKES,
+	}
 }

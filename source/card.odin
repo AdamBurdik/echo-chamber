@@ -46,7 +46,6 @@ ActionSlash :: struct {
 }
 
 ActionSpikeTrap :: struct {
-	damage: i32,
 }
 
 ActionSpinAttack :: struct {
@@ -184,7 +183,7 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 				Card {
 					icon    = .SPIKES,
 					lines   = [dynamic]string{"Place spike trap", "10 HP"},
-					actions = {ActionSpikeTrap{damage = 10}},
+					actions = {ActionSpikeTrap{}},
 				},
 			)
 		}

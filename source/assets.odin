@@ -22,6 +22,7 @@ ASSETS_HALF_IDLE_SLIME := #load_directory("../assets/slime/full/idle")
 ASSETS_QUARTER_IDLE_SLIME := #load_directory("../assets/slime/full/idle")
 ASSETS_EFFECTS_SLASH := #load_directory("../assets/effects/slash")
 ASSETS_EFFECTS_SUMMONING_CIRCLE := #load_directory("../assets/effects/summoning_circle")
+ASSETS_TRAPS := #load_directory("../assets/traps")
 
 // Color pallete
 COLOR_VOID :: rl.Color{13, 12, 21, 255}
@@ -96,6 +97,9 @@ villager_idle: DirectionalEntity
 slash_effect: AnimationFrames
 summoning_circle_effect: AnimationFrames
 
+// Traps
+spike_trap: rl.Texture
+
 
 DirectionalEntity :: struct {
 	front: rl.Texture,
@@ -149,6 +153,7 @@ init_assets :: proc() {
 	add_assets("villager_idle", ASSETS_IDLE_PLAYER)
 	add_assets("effects_slash", ASSETS_EFFECTS_SLASH)
 	add_assets("effects_summoning_circle", ASSETS_EFFECTS_SUMMONING_CIRCLE)
+	add_assets("traps", ASSETS_TRAPS)
 }
 
 load_assets :: proc() {
@@ -197,6 +202,7 @@ load_assets :: proc() {
 	slash_effect = load_frames("effects_slash")
 	summoning_circle_effect = load_frames("effects_summoning_circle")
 	
+	spike_trap = load_texture("traps/spikes.png")
 }
 
 // load_texture :: proc(bytes: []u8) -> rl.Texture {

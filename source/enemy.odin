@@ -159,7 +159,7 @@ draw_enemies :: proc(game_state: ^GameState) {
 	}
 }
 
-update_enemy :: proc(dt: f32, enemy: ^Enemy) {
+update_enemy :: proc(dt: f32, game_state: ^GameState, enemy: ^Enemy) {
 	if enemy.is_jumping {
 		enemy.jump_t = min(1.0, enemy.jump_t + dt / ENEMY_JUMP_DURATION)
 		t := enemy.jump_t
@@ -176,6 +176,16 @@ update_enemy :: proc(dt: f32, enemy: ^Enemy) {
 			enemy.hop_y = 0.0
 			enemy.jump_t = 0.0
 			enemy.jump_start_offset = {0, 0}
+
+			// Check traps
+			trap_exists, trap := get_trap_at(game_state, enemy.coord)
+			if trap_exists {
+				switch trap.type {
+				case .SPIKES:
+					damage_enemy(enemy, game_state, SPIKE_TRAP_DAMAGE)
+					delete_trap(game_state, enemy.coord)
+				}
+			}
 		}
 	}
 
@@ -224,7 +234,7 @@ update_enemies :: proc(dt: f32, game_state: ^GameState) {
 	}
 
 	for &enemy in level.enemies {
-		update_enemy(dt, &enemy)
+		update_enemy(dt, game_state, &enemy)
 	}
 }
 

@@ -52,14 +52,23 @@ LevelTriggerType :: enum {
 }
 
 LevelTrigger :: struct {
-	coord:    Coord,
-	type:     LevelTriggerType,
+	coord: Coord,
+	type:  LevelTriggerType,
 }
 
 LevelSpawn :: struct {
 	coord:         Coord,
 	possibilities: []EnemyType,
 	chance:        f32,
+}
+
+TrapType :: enum {
+	SPIKES,
+}
+
+LevelTrap :: struct {
+	coord: Coord,
+	type:  TrapType,
 }
 
 cache_level :: proc(level: ^Level) -> CachedLevel {
@@ -224,4 +233,15 @@ get_triggers_at :: proc(
 	}
 
 	return all
+}
+
+get_trap_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, LevelTrap) {
+	level := get_current_level(game_state)
+	trap, exists := level.traps[coord]
+	return exists, trap
+}
+
+delete_trap :: proc(game_state: ^GameState, coord: Coord) {
+	level := get_current_level(game_state)
+	delete_key(&level.traps, coord)
 }
