@@ -67,7 +67,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 					icon = CardIcon.SWORD,
 					lines = {"Spin attack", "30 HP"},
 					description = {"Attacks all 8", "surrounding tiles"},
-					price = 0,
+					price = 50,
 					unlockable = Unlockable.SPIN_ATTACK,
 				},
 				PurchasableUpgrade {
@@ -78,12 +78,12 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 					unlockable = Unlockable.TIER_2_ATTACK_CARDS,
 				},
 				PurchasableCard {
-					title = "Spin Attack",
-					icon = CardIcon.SWORD,
-					lines = {"Spin attack", "30 HP"},
-					description = {"Attacks all 8", "surrounding tiles"},
-					price = 254250,
-					unlockable = Unlockable.SPIN_ATTACK,
+					title = "Traps",
+					icon = CardIcon.SPIKES,
+					lines = {"Place spike trap", "10 HP"},
+					description = {"Places spike trap", "infront of you"},
+					price = 90,
+					unlockable = Unlockable.SPIKE_TRAP,
 				},
 			},
 		}
