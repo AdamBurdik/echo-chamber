@@ -57,8 +57,8 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 			hovering_purchase_button = -1,
 			transition_t = 1,
 			transitioning_state = .IN,
-			purchables = {
-				PurchableCard{
+			purchasables = {
+				purchasableCard{
 					title = "Spin Attack",
 					icon = CardIcon.SWORD,
 					lines = {
@@ -70,7 +70,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 					price = 0,
 					unlockable = Unlockable.SPIN_ATTACK,
 				},
-				PurchableUpgrade{
+				purchasableUpgrade{
 					title = "DMG Upgrade",
 					description = {
 						"All attack cards will", "be improved",
@@ -81,7 +81,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 					price = 90,
 					unlockable = Unlockable.TIER_2_ATTACK_CARDS,
 				},
-				PurchableCard{
+				purchasableCard{
 					title = "Spin Attack",
 					icon = CardIcon.SWORD,
 					lines = {
