@@ -28,6 +28,7 @@ GameState :: struct {
 	gameplay_state:        GameplayState,
 	level_editor_state:    LevelEditorState,
 	market_state:          MarketState,
+	trait_selection_state: TraitSelectionState,
 	board:                 Board,
 	queue:                 Queue,
 	player:                Player,
@@ -37,6 +38,10 @@ GameState :: struct {
 	is_transitioning:      bool,
 	transition_t:          f32,
 	next_transition_scene: Scene,
+	transition_run:        bool,
+
+	// Traits
+	trait_set:             bit_set[Trait],
 }
 
 init :: proc(
@@ -47,7 +52,9 @@ init :: proc(
 	init_assets()
 	load_level_data()
 
-	game_state = {}
+	game_state = {
+		trait_set = {},
+	}
 	if level_editor_mode {
 		switch_scene(&game_state, .LEVEL_EDITOR)
 		game_state.level_editor_state.working_directory = editor_working_dir
@@ -67,9 +74,9 @@ init :: proc(
 		direction        = .DOWN,
 		max_health       = 100,
 		health           = 100,
-		experience       = 50,
-		required_xp      = 150,
-		xp_level         = 2,
+		experience       = 0,
+		required_xp      = 25,
+		xp_level         = 1,
 		level_multiplier = 1,
 	}
 
@@ -102,14 +109,17 @@ update :: proc() {
 			game_state.is_transitioning = false
 			game_state.transition_t = 0
 		}
-		if game_state.transition_t >= 0.5 {
+		if game_state.transition_t >= 0.5 && !game_state.transition_run {
 			switch_scene(&game_state, game_state.next_transition_scene)
+			game_state.transition_run = true
 		}
 	}
 
 	if rl.IsKeyPressed(rl.KeyboardKey.F4) {
-		// switch_scene(&game_state, .MARKET)
 		transition_to_market(&game_state)
+	}
+	if rl.IsKeyPressed(rl.KeyboardKey.F5) {
+		transition_to_trait_selection(&game_state)
 	}
 
 	switch game_state.scene {
@@ -122,6 +132,8 @@ update :: proc() {
 		update_level_editor(&game_state.level_editor_state)
 	case .MARKET:
 		update_market(dt, &game_state)
+	case .TRAIT_SELECTION:
+		update_trait_selection(&game_state)
 	}
 
 	// -- Virtual Drawing --
@@ -138,6 +150,8 @@ update :: proc() {
 			draw_level_editor(&game_state)
 		case .MARKET:
 			draw_market(&game_state)
+		case .TRAIT_SELECTION:
+			draw_trait_selection(&game_state)
 		}
 
 		if game_state.is_transitioning {
@@ -163,7 +177,7 @@ update :: proc() {
 		sourceRec := rl.Rectangle{0, 0, VIRTUAL_WIDTH, -VIRTUAL_HEIGHT}
 		destRec := rl.Rectangle{offset.x, offset.y, VIRTUAL_WIDTH * scale, VIRTUAL_HEIGHT * scale}
 		rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, {0, 0}, 0, rl.WHITE)
-		
+
 		when ODIN_DEBUG {
 			rl.DrawText(
 				strings.clone_to_cstring(

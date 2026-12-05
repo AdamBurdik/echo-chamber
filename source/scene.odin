@@ -10,6 +10,7 @@ Scene :: enum {
 	DEATH_SCREEN,
 	LEVEL_EDITOR,
 	MARKET,
+	TRAIT_SELECTION,
 }
 
 DragAxis :: enum {
@@ -42,6 +43,7 @@ SceneState :: union {
 	GameplayState,
 	LevelEditorState,
 	MarketState,
+	TraitSelectionState,
 }
 
 switch_scene :: proc(game_state: ^GameState, scene: Scene) {
@@ -61,7 +63,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 	case .MARKET:
 		game_state.market_state = {
 			hovering_purchase_button = -1,
-			purchasables               = {
+			purchasables             = {
 				PurchasableCard {
 					title = "Spin Attack",
 					icon = CardIcon.SWORD,
@@ -87,6 +89,12 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 				},
 			},
 		}
+	case .TRAIT_SELECTION:
+		game_state.trait_selection_state = {
+			traits               = {},
+			selected_trait_index = -1,
+		}
+		generate_random_traits(game_state)
 	}
 }
 
@@ -183,4 +191,11 @@ draw_main_menu_screen :: proc() {
 
 update_main_menu_screen :: proc() {
 
+}
+
+transition_to_scene :: proc(game_state: ^GameState, scene: Scene) {
+	game_state.is_transitioning = true
+	game_state.transition_t = 0
+	game_state.next_transition_scene = scene
+	game_state.transition_run = false
 }

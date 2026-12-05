@@ -322,5 +322,6 @@ give_xp :: proc(game_state: ^GameState, amount: i32) {
 		)
 		game_state.player.xp_level += 1
 		game_state.player.level_multiplier += 0.25
+		transition_to_trait_selection(game_state)
 	}
 }

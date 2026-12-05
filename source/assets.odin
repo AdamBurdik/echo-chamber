@@ -66,6 +66,7 @@ interactable_tile_texture: rl.Texture
 player_idle: DirectionalEntity
 backdrop_texture: rl.Texture
 market_backdrop_texture: rl.Texture
+trait_selection_backdrop: rl.Texture
 
 // Icons
 anti_clockwise_icon_texture: rl.Texture
@@ -168,6 +169,7 @@ load_assets :: proc() {
 	player_idle = load_directional_entity("player_idle")
 	backdrop_texture = load_texture("root/backdrop.png")
 	market_backdrop_texture = load_texture("root/market_backdrop.png")
+	trait_selection_backdrop = load_texture("root/trait_selection_backdrop.png")
 	// tiny5_font = load_font("fonts/tiny5.ttf", 32)
 	// m3x6_font = load_font("fonts/m3x6_font.ttf", 32)
 	// TODO: Load fonts from bundled directory somehow idk

@@ -383,13 +383,9 @@ update_market :: proc(dt: f32, game_state: ^GameState) {
 }
 
 transition_to_market :: proc(game_state: ^GameState) {
-	game_state.is_transitioning = true
-	game_state.transition_t = 0
-	game_state.next_transition_scene = .MARKET
+	transition_to_scene(game_state, .MARKET)
 }
 
 transition_out_of_market :: proc(game_state: ^GameState) {
-	game_state.is_transitioning = true
-	game_state.transition_t = 0
-	game_state.next_transition_scene = .GAMEPLAY
+	transition_to_scene(game_state, .GAMEPLAY)
 }
