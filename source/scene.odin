@@ -63,30 +63,13 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 	case .MARKET:
 		game_state.market_state = {
 			hovering_purchase_button = -1,
-			purchasables             = {
-				PurchasableCard {
-					title = "Spin Attack",
-					icon = CardIcon.SWORD,
-					lines = {"Spin attack", "30 HP"},
-					description = {"Attacks all 8", "surrounding tiles"},
-					price = 50,
-					unlockable = Unlockable.SPIN_ATTACK,
-				},
-				PurchasableUpgrade {
-					title = "DMG Upgrade",
-					description = {"All attack cards will", "be improved"},
-					footer = {"1x -> 1.5x"},
-					price = 90,
-					unlockable = Unlockable.TIER_2_ATTACK_CARDS,
-				},
-				PurchasableCard {
-					title = "Spike Trap",
-					icon = CardIcon.SPIKES,
-					lines = {"Place spike trap", "10 HP"},
-					description = {"Places spike trap", "infront of you"},
-					price = 60,
-					unlockable = Unlockable.SPIKE_TRAP,
-				},
+			elements = {
+				.SPIN_ATTACK,
+				.SPIKE_TRAP,
+				.TIER_2_ATTACK_CARDS,
+				.NONE,
+				.NONE,
+				.NONE,
 			},
 		}
 	case .TRAIT_SELECTION:

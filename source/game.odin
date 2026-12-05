@@ -74,9 +74,9 @@ init :: proc(
 		direction        = .DOWN,
 		max_health       = 100,
 		health           = 100,
-		experience       = 0,
-		required_xp      = 25,
-		xp_level         = 1,
+		experience       = 7563,
+		required_xp      = 10000,
+		xp_level         = 4,
 		level_multiplier = 1,
 	}
 

@@ -23,6 +23,7 @@ ASSETS_QUARTER_IDLE_SLIME := #load_directory("../assets/slime/full/idle")
 ASSETS_EFFECTS_SLASH := #load_directory("../assets/effects/slash")
 ASSETS_EFFECTS_SUMMONING_CIRCLE := #load_directory("../assets/effects/summoning_circle")
 ASSETS_TRAPS := #load_directory("../assets/traps")
+ASSETS_UI := #load_directory("../assets/ui")
 
 // Color pallete
 COLOR_VOID :: rl.Color{13, 12, 21, 255}
@@ -101,6 +102,8 @@ summoning_circle_effect: AnimationFrames
 // Traps
 spike_trap: rl.Texture
 
+// UI
+market_element_bg: rl.Texture
 
 DirectionalEntity :: struct {
 	front: rl.Texture,
@@ -155,6 +158,7 @@ init_assets :: proc() {
 	add_assets("effects_slash", ASSETS_EFFECTS_SLASH)
 	add_assets("effects_summoning_circle", ASSETS_EFFECTS_SUMMONING_CIRCLE)
 	add_assets("traps", ASSETS_TRAPS)
+	add_assets("ui", ASSETS_UI)
 }
 
 load_assets :: proc() {
@@ -205,6 +209,8 @@ load_assets :: proc() {
 	summoning_circle_effect = load_frames("effects_summoning_circle")
 	
 	spike_trap = load_texture("traps/spikes.png")
+
+	market_element_bg = load_texture("ui/market_element.png")
 }
 
 // load_texture :: proc(bytes: []u8) -> rl.Texture {
