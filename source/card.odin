@@ -2,6 +2,7 @@
 
 package game
 
+import "core:log"
 import random "core:math/rand"
 import "core:slice"
 import rl "vendor:raylib"
@@ -45,8 +46,7 @@ ActionSlash :: struct {
 	amount: i32,
 }
 
-ActionSpikeTrap :: struct {
-}
+ActionSpikeTrap :: struct {}
 
 ActionSpinAttack :: struct {
 	damage: i32,
@@ -70,6 +70,8 @@ Card :: struct {
 	is_echo:       bool,
 	is_hovered:    bool,
 	echo_cooldown: i32,
+	is_curse:      bool,
+	curse:         Curse,
 }
 
 CardRect :: struct {
@@ -121,8 +123,8 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 		append(
 			&bag,
 			Card {
-				icon    = .ARROW,
-				lines   = [dynamic]string{"Move 1 tile", "forward"},
+				icon = .ARROW,
+				lines = [dynamic]string{"Move 1 tile", "forward"},
 				actions = {ActionMove{distance = 1}},
 			},
 		)
@@ -132,16 +134,16 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 	append(
 		&bag,
 		Card {
-			icon    = .CLOCKWISE,
-			lines   = [dynamic]string{"Rotate right"},
+			icon = .CLOCKWISE,
+			lines = [dynamic]string{"Rotate right"},
 			actions = {ActionRotate{anti_clockwise = false}},
 		},
 	)
 	append(
 		&bag,
 		Card {
-			icon    = .ANTI_CLOCKWISE,
-			lines   = [dynamic]string{"Rotate left"},
+			icon = .ANTI_CLOCKWISE,
+			lines = [dynamic]string{"Rotate left"},
 			actions = {ActionRotate{anti_clockwise = true}},
 		},
 	)
@@ -152,8 +154,8 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 		append(
 			&bag,
 			Card {
-				icon    = .SWORD,
-				lines   = [dynamic]string{"Attack forward", "30HP"},
+				icon = .SWORD,
+				lines = [dynamic]string{"Attack forward", "30HP"},
 				actions = {ActionSlash{amount = 30}},
 			},
 		)
@@ -166,8 +168,8 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 			append(
 				&bag,
 				Card {
-					icon    = .SWORD,
-					lines   = [dynamic]string{"Spin attack", "30 HP"},
+					icon = .SWORD,
+					lines = [dynamic]string{"Spin attack", "30 HP"},
 					actions = {ActionSpinAttack{damage = 30}},
 				},
 			)
@@ -181,8 +183,8 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 			append(
 				&bag,
 				Card {
-					icon    = .SPIKES,
-					lines   = [dynamic]string{"Place spike trap", "10 HP"},
+					icon = .SPIKES,
+					lines = [dynamic]string{"Place spike trap", "10 HP"},
 					actions = {ActionSpikeTrap{}},
 				},
 			)
@@ -194,8 +196,8 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 		append(
 			&bag,
 			Card {
-				icon    = .HEART,
-				lines   = [dynamic]string{"Instant heal", "25HP"},
+				icon = .HEART,
+				lines = [dynamic]string{"Instant heal", "25HP"},
 				actions = {ActionInstantHeal{amount = 25}},
 			},
 		)
@@ -205,19 +207,37 @@ create_card_bag :: proc(game_state: ^GameState) -> [dynamic]Card {
 			append(
 				&bag,
 				Card {
-					icon    = .HEART,
-					lines   = [dynamic]string{"Instant heal", "30HP"},
+					icon = .HEART,
+					lines = [dynamic]string{"Instant heal", "30HP"},
 					actions = {ActionInstantHeal{amount = 30}},
 				},
 			)
 		}
 	}
 
+	for &card in bag {
+		if random.int32_range(0, 100) < 15 {
+			card.is_echo = true
+		}
+	}
+
 	shuffle_slice(bag)
+
 	return bag
 }
 
+give_card :: proc(game_state: ^GameState, card: Card) {
+	if i32(len(game_state.queue.stack)) >= get_stack_capacity(game_state) {
+		return
+	}
+	append(&game_state.queue.stack, card)
+}
+
 give_end_turn_cards :: proc(game_state: ^GameState, player_card_amount: i32) {
+	if i32(len(game_state.queue.stack)) >= get_stack_capacity(game_state) {
+		return
+	}
+
 	bag := create_card_bag(game_state)
 	defer delete(bag)
 
@@ -241,8 +261,9 @@ give_end_turn_cards :: proc(game_state: ^GameState, player_card_amount: i32) {
 			icon    = template.icon,
 			lines   = slice.clone_to_dynamic(template.lines[:]),
 			actions = slice.clone_to_dynamic(template.actions[:]),
+			is_echo = template.is_echo,
 		}
 
-		append(&game_state.queue.stack, new_card)
+		give_card(game_state, new_card)
 	}
 }

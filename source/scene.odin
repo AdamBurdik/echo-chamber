@@ -63,7 +63,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 	case .MARKET:
 		game_state.market_state = {
 			hovering_purchase_button = -1,
-			elements = {
+			elements                 = {
 				.SPIN_ATTACK,
 				.SPIKE_TRAP,
 				.TIER_2_ATTACK_CARDS,
@@ -140,6 +140,19 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 
 		if rl.IsKeyReleased(rl.KeyboardKey.F3) {
 			switch_scene(game_state, .LEVEL_EDITOR)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.F6) {
+			// append(
+			// 	&game_state.queue.echo,
+			// 	Card {
+			// 		icon = .CURSE,
+			// 		lines = {"RUST CURSE"},
+			// 		is_curse = true,
+			// 		curse = .RUST,
+			// 		curse_target = .ECHO,
+			// 		echo_cooldown = 5,
+			// 	},
+			// )
 		}
 	}
 }

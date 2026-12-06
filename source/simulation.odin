@@ -17,7 +17,7 @@ simulation_cooldown := f32(0)
 rotation_streak := 0
 played_card_count: i32 = 0
 
-process_card :: proc(card: ^Card, game_state: ^GameState) {
+execute_card :: proc(card: ^Card, game_state: ^GameState) {
 	for action in card.actions {
 		switch act in action {
 		case ActionMove:
@@ -53,6 +53,10 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 			place_spikes(game_state, forward)
 		}
 	}
+}
+
+process_card :: proc(card: ^Card, game_state: ^GameState) {
+	execute_card(card, game_state)
 
 	if card.is_echo {
 		card.echo_cooldown = 3
@@ -60,12 +64,18 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 		card.is_hovered = false
 		card.is_selected = false
 		append(&game_state.queue.echo, card^)
+
+		if has_trait(game_state, .CHAIN_REACTION) {
+			next_echo_card := &game_state.queue.echo[0]
+			next_echo_card.echo_cooldown -= 1
+		}
 	} else {
 		delete(card.actions)
 		delete(card.lines)
 		played_card_count += 1
 	}
 }
+
 tick_goblin_enemy :: proc(enemy: ^Enemy, game_state: ^GameState) {
 	if get_distance(enemy.coord, game_state.player.grid_pos) == 1 {
 		player_dir := get_direction_between(enemy.coord, game_state.player.grid_pos)
@@ -214,6 +224,26 @@ tick_enemies :: proc(game_state: ^GameState) {
 	// }
 }
 
+update_echo_queue :: proc(game_state: ^GameState) {
+	// Execute and remove the first ready card
+	reverse := has_trait(game_state, .LIFO)
+
+	n := len(game_state.queue.echo)
+	start := reverse ? n - 1 : 0
+	end := reverse ? -1 : n
+	step := reverse ? -1 : 1
+
+	for i := start; i != end; i += step {
+		card := &game_state.queue.echo[i]
+		if card.echo_cooldown < 1 {
+			execute_card(card, game_state)
+			tick_enemies(game_state)
+			ordered_remove(&game_state.queue.echo, i)
+			return
+		}
+	}
+}
+
 tick_simulation :: proc(game_state: ^GameState) {
 	if len(game_state.queue.selected) < 1 {
 		is_simulation_running = false
@@ -221,6 +251,8 @@ tick_simulation :: proc(game_state: ^GameState) {
 		end_turn(game_state)
 		return
 	}
+
+	update_echo_queue(game_state)
 
 	game_state.player.prev_grid_pos = game_state.player.grid_pos
 
@@ -245,11 +277,18 @@ update_simulation :: proc(dt: f32, game_state: ^GameState) {
 
 run_simulation :: proc(game_state: ^GameState) {
 	if (len(game_state.queue.selected) < 1) {
+		update_echo_queue(game_state)
 		tick_enemies(game_state)
+		end_turn(game_state)
 		return
 	}
 
 	is_simulation_running = true
+
+	// Drop countdown of all echo cards
+	for &card in game_state.queue.echo {
+		card.echo_cooldown -= 1
+	}
 }
 
 end_turn :: proc(game_state: ^GameState) {

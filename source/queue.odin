@@ -11,6 +11,9 @@ ACTION_QUEUE_HEIGHT :: 203
 ACTION_QUEUE_ORIGIN := rl.Vector2{316, 38}
 ACTION_QUEUE_GAP :: 1
 
+STACK_QUEUE_CAPACITY :: 10
+ECHO_CAPAPACITY :: 10
+
 ECHO_QUEUE_ORIGIN := rl.Vector2{398, 38}
 ECHO_QUEUE_WIDTH :: 71
 ECHO_QUEUE_HEIGHT :: 203
@@ -80,25 +83,36 @@ get_selected_card_rects :: proc(game_state: ^GameState) -> []CardRect {
 	return all
 }
 
-draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index: i32) {
+draw_card :: proc(
+	rect: rl.Rectangle,
+	card: ^Card,
+	game_state: ^GameState,
+	index: i32,
+	in_echo_queue: bool = false,
+) {
 	color := COLOR_DUST_PURPLE
 	icon_color := COLOR_ROSE
+	text_color := COLOR_CHARTREUSE
 	if card.is_echo {
 		color = COLOR_ECHO_BG
 		icon_color = COLOR_ECHO_HIGHLIGHT
+	}
+	if card.is_curse {
+		color = COLOR_CURSE_BG
+		icon_color = COLOR_CURSE_HIGHLIGHT
+		text_color = COLOR_CURSE_TEXT
 	}
 
 	icon_texture := get_icon_texture(card.icon)
 
 	rl.DrawRectangleRec({rect.x, rect.y, rect.width, rect.height}, color)
+	top_left := rl.Vector2{rect.x + 1, rect.y}
+	top_right := rl.Vector2{rect.x + rect.width, rect.y}
+	bottom_left := rl.Vector2{rect.x, rect.y + rect.height - 1}
+	bottom_right := rl.Vector2{rect.x + rect.width, rect.y + rect.height - 1}
+	
 	if card.is_echo {
 		// Draw echo borders
-
-		top_left := rl.Vector2{rect.x + 1, rect.y}
-		top_right := rl.Vector2{rect.x + rect.width, rect.y}
-		bottom_left := rl.Vector2{rect.x, rect.y + rect.height - 1}
-		bottom_right := rl.Vector2{rect.x + rect.width, rect.y + rect.height - 1}
-
 		// top line
 		rl.DrawLineEx(top_left, top_right, 1, COLOR_ECHO_FG)
 
@@ -110,25 +124,40 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 
 		// right line
 		rl.DrawLineEx(top_right, bottom_right, 1, COLOR_ECHO_HIGHLIGHT)
+	}
 
-		// Echo cooldown
-		if card.echo_cooldown > 0 {
-			buf: [32]u8
-			s := strconv.write_int(buf[:], i64(card.echo_cooldown), 10)
-			buf[len(s)] = 0
-			cstr := cstring(&buf[0])
+	if card.is_curse {
+		// Draw curse borders
+		// top line
+		rl.DrawLineEx(top_left, top_right, 1, COLOR_CURSE_FG)
 
-			text_size := rl.MeasureTextEx(tiny5_font, cstr, 9, 0)
+		// left line
+		rl.DrawLineEx(top_left, bottom_left, 1, COLOR_CURSE_FG)
 
-			rl.DrawTextEx(
-				tiny5_font,
-				cstr,
-				{bottom_right.x - text_size.x - 2, bottom_right.y - text_size.y},
-				9,
-				0,
-				rl.WHITE,
-			)
-		}
+		// bottom line
+		rl.DrawLineEx(bottom_left, bottom_right, 1, COLOR_CURSE_HIGHLIGHT)
+
+		// right line
+		rl.DrawLineEx(top_right, bottom_right, 1, COLOR_CURSE_HIGHLIGHT)
+	}
+
+	// Echo cooldown
+	if in_echo_queue && card.echo_cooldown > 0 {
+		buf: [32]u8
+		s := strconv.write_int(buf[:], i64(card.echo_cooldown), 10)
+		buf[len(s)] = 0
+		cstr := cstring(&buf[0])
+
+		text_size := rl.MeasureTextEx(tiny5_font, cstr, 9, 0)
+
+		rl.DrawTextEx(
+			tiny5_font,
+			cstr,
+			{bottom_right.x - text_size.x - 2, bottom_right.y - text_size.y},
+			9,
+			0,
+			rl.WHITE,
+		)
 	}
 
 	rl.DrawTextureEx(
@@ -150,7 +179,7 @@ draw_card :: proc(rect: rl.Rectangle, card: ^Card, game_state: ^GameState, index
 			{rect.x + 2, math.round(rect.y + text_offset_y)},
 			9,
 			0,
-			COLOR_CHARTREUSE,
+			text_color,
 		)
 
 		text_offset_y += 9
@@ -319,11 +348,28 @@ draw_queue :: proc(game_state: ^GameState) {
 	}
 
 	// Draw echo queue
+	rl.DrawRectangleRec(
+		{ECHO_QUEUE_ORIGIN.x, ECHO_QUEUE_ORIGIN.y, ECHO_QUEUE_WIDTH, ECHO_QUEUE_HEIGHT},
+		COLOR_DEEP_NIGHT,
+	)
+
 	for card_rect, i in get_card_rects(game_state, &game_state.queue.echo, true) {
 		rect := card_rect.rect
 		rect.x += 82
 		card := card_rect.card
-		draw_card(rect, card, game_state, i32(i))
+		draw_card(rect, card, game_state, i32(i), true)
+	}
+
+	// Draw block for stack queue
+	blocked_amount := calculate_stock_block_amount(game_state)
+	if blocked_amount > 0 {
+		rl.DrawTextureEx(
+			blocked_overlay,
+			{ACTION_QUEUE_ORIGIN.x, ACTION_QUEUE_ORIGIN.y + f32((blocked_amount - 1) * 19 + 2)},
+			0,
+			1.,
+			rl.WHITE,
+		)
 	}
 }
 
@@ -535,6 +581,10 @@ update_queue :: proc(game_state: ^GameState) {
 	mouse_x := get_mouse_x()
 	mouse_y := get_mouse_y()
 
+	if is_simulation_running {
+		return
+	}
+
 	// A card is held down: keep handling that gesture
 	if game_state.gameplay_state.is_pressing {
 		update_drag(game_state, mouse_x, mouse_y)
@@ -584,4 +634,22 @@ stack_slot_y :: proc(selected_count: int, k: int) -> f32 {
 		y -= 12
 	}
 	return y - f32(k * (CARD_HEIGHT + ACTION_QUEUE_GAP))
+}
+
+calculate_stock_block_amount :: proc(game_state: ^GameState) -> i32 {
+	amount: i32 = 0
+
+	for card in game_state.queue.echo {
+		if card.is_curse {
+			if card.curse == .RUST {
+				amount += 1
+			}
+		}
+	}
+
+	return amount
+}
+
+get_stack_capacity :: proc(game_state: ^GameState) -> i32 {
+	return STACK_QUEUE_CAPACITY - calculate_stock_block_amount(game_state)
 }

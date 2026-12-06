@@ -50,6 +50,11 @@ COLOR_DARK_RED :: rl.Color{102, 15, 49, 255}
 
 COLOR_HIT_OVERLAY :: rl.Color{183, 59, 93, 255}
 
+COLOR_CURSE_BG :: rl.Color{61, 38, 102, 255}
+COLOR_CURSE_FG :: rl.Color{106, 47, 160, 255}
+COLOR_CURSE_HIGHLIGHT :: rl.Color{181, 108, 255, 255}
+COLOR_CURSE_TEXT :: rl.Color{230, 212, 255, 255}
+
 asset_map: map[string][]byte
 
 run: bool // Why is run defined here?
@@ -104,6 +109,7 @@ spike_trap: rl.Texture
 
 // UI
 market_element_bg: rl.Texture
+blocked_overlay: rl.Texture
 
 DirectionalEntity :: struct {
 	front: rl.Texture,
@@ -211,6 +217,7 @@ load_assets :: proc() {
 	spike_trap = load_texture("traps/spikes.png")
 
 	market_element_bg = load_texture("ui/market_element.png")
+	blocked_overlay = load_texture("ui/blocked_overlay.png")
 }
 
 // load_texture :: proc(bytes: []u8) -> rl.Texture {

@@ -217,6 +217,7 @@ update_enemy :: proc(dt: f32, game_state: ^GameState, enemy: ^Enemy) {
 		if enemy.summoning_t >= 1 {
 			enemy.is_summoning = false
 			enemy.summoning_cooldown = 1
+			give_random_curse(game_state)
 		}
 	}
 	if enemy.summoning_cooldown > 0 {
