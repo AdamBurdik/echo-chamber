@@ -166,31 +166,101 @@
 		window.addEventListener("touchstart", showControls, { passive: true });
 		showControls();
 
-		const WASM_FILE = "index.wasm"
+		const WASM_FILE = "index.wasm";
 
 		let odinMemoryInterface = new odin.WasmMemoryInterface();
 		odinMemoryInterface.setIntSize(4);
 		let odinImports = odin.setupDefaultImports(odinMemoryInterface);
 		let exports;
+		let lastMemoryBuffer = null;
+		let emscriptenResizeHeap = null;
+
+		function syncEmscriptenMemory(mem) {
+			if (!mem || typeof Module === "undefined") return;
+			const buf = mem.buffer;
+			if (Module.HEAPU8 && Module.HEAPU8.buffer === buf) return;
+			Module.HEAP8 = new Int8Array(buf);
+			Module.HEAP16 = new Int16Array(buf);
+			Module.HEAP32 = new Int32Array(buf);
+			Module.HEAPU8 = new Uint8Array(buf);
+			Module.HEAPU16 = new Uint16Array(buf);
+			Module.HEAPU32 = new Uint32Array(buf);
+			Module.HEAPF32 = new Float32Array(buf);
+			Module.HEAPF64 = new Float64Array(buf);
+		}
+
+		function checkMemoryGrowth() {
+			if (!exports || !exports.memory) return;
+			const buf = exports.memory.buffer;
+			if (buf === lastMemoryBuffer) return;
+			lastMemoryBuffer = buf;
+
+			if (typeof Module.emscripten_notify_memory_growth === "function") {
+				Module.emscripten_notify_memory_growth(0);
+			} else if (typeof Module._emscripten_notify_memory_growth === "function") {
+				Module._emscripten_notify_memory_growth(0);
+			} else if (emscriptenResizeHeap) {
+				emscriptenResizeHeap(buf.byteLength);
+			}
+
+			syncEmscriptenMemory(exports.memory);
+		}
 
 		var Module = {
 			canvas: canvas,
 			instantiateWasm: (emscriptenImports, successCallback) => {
+				const wrappedEmscriptenImports = {};
+
+				for (const [nsName, ns] of Object.entries(emscriptenImports)) {
+					if (ns && typeof ns === "object") {
+						if (typeof ns.emscripten_resize_heap === "function") {
+							emscriptenResizeHeap = ns.emscripten_resize_heap;
+						}
+						const wrappedNs = {};
+						for (const [fnName, fn] of Object.entries(ns)) {
+							if (typeof fn === "function") {
+								wrappedNs[fnName] = (...args) => {
+									checkMemoryGrowth();
+									return fn(...args);
+								};
+							} else {
+								wrappedNs[fnName] = fn;
+							}
+						}
+						wrappedEmscriptenImports[nsName] = wrappedNs;
+					} else if (typeof ns === "function") {
+						if (nsName === "emscripten_resize_heap") {
+							emscriptenResizeHeap = ns;
+						}
+						wrappedEmscriptenImports[nsName] = (...args) => {
+							checkMemoryGrowth();
+							return ns(...args);
+						};
+					} else {
+						wrappedEmscriptenImports[nsName] = ns;
+					}
+				}
+
 				let imports = {
 					...odinImports,
-					...emscriptenImports,
-				}
+					...wrappedEmscriptenImports,
+				};
 
 				return WebAssembly.instantiateStreaming(fetch(WASM_FILE), imports).then((output) => {
 					exports = output.instance.exports;
 					odinMemoryInterface.setExports(exports);
 					odinMemoryInterface.setMemory(exports.memory);
-					return successCallback(output.instance);
+					lastMemoryBuffer = exports.memory.buffer;
+					const result = successCallback(output.instance, output.module);
+					syncEmscriptenMemory(exports.memory);
+					return result;
 				});
 			},
 			onRuntimeInitialized: () => {
 				exports._start();
+				checkMemoryGrowth();
 				exports.main_start();
+				checkMemoryGrowth();
 
 				function send_resize() {
 					const dpr = window.devicePixelRatio || 1;
@@ -205,6 +275,7 @@
 
 				let first_frame = true;
 				function do_main_update() {
+					checkMemoryGrowth();
 					if (!exports.main_update()) {
 						exports.main_end();
 						exports._end();
