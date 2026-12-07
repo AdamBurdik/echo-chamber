@@ -87,6 +87,12 @@ bin_icon_texture: rl.Texture
 echo_shards_icon_texture: rl.Texture
 echo_shards_double_icon_texture: rl.Texture
 
+enter_icon_texture: rl.Texture
+up_down_icon_texture: rl.Texture
+space_icon_texture: rl.Texture
+shift_icon_texture: rl.Texture
+delete_icon_texture: rl.Texture
+
 // Fonts
 tiny5_font: rl.Font
 m3x6_font: rl.Font
@@ -119,7 +125,7 @@ DirectionalEntity :: struct {
 }
 
 AnimationFrames :: struct {
-	frames: [dynamic]rl.Texture,
+	frames:      [dynamic]rl.Texture,
 	frame_count: i32,
 }
 
@@ -203,6 +209,12 @@ load_assets :: proc() {
 	echo_shards_icon_texture = load_texture("icons/echo_shards.png")
 	echo_shards_double_icon_texture = load_texture("icons/echo_shards_2x.png")
 
+	enter_icon_texture = load_texture("icons/enter.png")
+	up_down_icon_texture = load_texture("icons/up_down.png")
+	space_icon_texture = load_texture("icons/space.png")
+	shift_icon_texture = load_texture("icons/shift.png")
+	delete_icon_texture = load_texture("icons/delete.png")
+
 	goblin_idle = load_directional_entity("goblin_idle")
 	cultist_idle = load_directional_entity("cultist_idle")
 	cultist_summon = load_directional_entity("cultist_summon")
@@ -213,7 +225,7 @@ load_assets :: proc() {
 
 	slash_effect = load_frames("effects_slash")
 	summoning_circle_effect = load_frames("effects_summoning_circle")
-	
+
 	spike_trap = load_texture("traps/spikes.png")
 
 	market_element_bg = load_texture("ui/market_element.png")
@@ -267,10 +279,7 @@ load_frames :: proc(name: string) -> AnimationFrames {
 	count := i32(len(frames))
 	log.infof("Loaded animation %d frames for %s", count, name)
 
-	return {
-		frames,
-		count,
-	}
+	return {frames, count}
 }
 
 get_asset_data :: proc(name: string) -> []u8 {
@@ -279,12 +288,18 @@ get_asset_data :: proc(name: string) -> []u8 {
 
 get_tile_texture :: proc(tile_id: i32) -> rl.Texture {
 	switch tile_id {
-	case 0: return empty_tile_texture
-	case 1: return exit_up_tile_texture
-	case 2: return exit_right_tile_texture
-	case 3: return exit_down_tile_texture
-	case 4: return exit_left_tile_texture
-	case 5: return interactable_tile_texture
+	case 0:
+		return empty_tile_texture
+	case 1:
+		return exit_up_tile_texture
+	case 2:
+		return exit_right_tile_texture
+	case 3:
+		return exit_down_tile_texture
+	case 4:
+		return exit_left_tile_texture
+	case 5:
+		return interactable_tile_texture
 	}
 
 	log.panicf("No tile texture found for %d", tile_id)

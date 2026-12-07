@@ -110,7 +110,7 @@ draw_card :: proc(
 	top_right := rl.Vector2{rect.x + rect.width, rect.y}
 	bottom_left := rl.Vector2{rect.x, rect.y + rect.height - 1}
 	bottom_right := rl.Vector2{rect.x + rect.width, rect.y + rect.height - 1}
-	
+
 	if card.is_echo {
 		// Draw echo borders
 		// top line
@@ -241,6 +241,16 @@ draw_card :: proc(
 			9,
 			0,
 			COLOR_DARK_RED,
+		)
+	}
+
+	if !in_echo_queue &&
+	   index == game_state.controls.selected_card_index &&
+	   game_state.controls.gameplay_focus == .QUEUE {
+		rl.DrawRectangleLinesEx(
+			{top_left.x - 1, top_left.y, CARD_WIDTH, CARD_HEIGHT},
+			1,
+			COLOR_PEACH,
 		)
 	}
 }

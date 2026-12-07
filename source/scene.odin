@@ -82,6 +82,8 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
+	update_gameplay_controls(game_state, dt)
+
 	player := &game_state.player
 	board := &game_state.board
 	gameplay_state := &game_state.gameplay_state
@@ -133,11 +135,8 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 			jump_player(game_state, CardinalDirection.RIGHT, 1)
 			tick_enemies(game_state)
 		}
-		if rl.IsKeyReleased(rl.KeyboardKey.SPACE) {
-			slash_player(game_state, 100)
-			tick_enemies(game_state)
-		}
 
+		// TODO: remove
 		if rl.IsKeyReleased(rl.KeyboardKey.F3) {
 			switch_scene(game_state, .LEVEL_EDITOR)
 		}
@@ -178,6 +177,7 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 	draw_player(game_state)
 	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 	draw_hud(game_state)
+	draw_gameplay_controls(game_state)
 }
 
 

@@ -42,6 +42,9 @@ GameState :: struct {
 
 	// Traits
 	trait_set:             bit_set[Trait],
+
+	// Keyboard controls
+	controls:              ControlsState,
 }
 
 init :: proc(
@@ -78,6 +81,9 @@ init :: proc(
 		required_xp      = 10000,
 		xp_level         = 4,
 		level_multiplier = 1,
+	}
+	game_state.controls = {
+		selected_card_index = -1,
 	}
 
 	game_state.progress = load_game_progress(&game_state)
