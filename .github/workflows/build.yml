@@ -16,9 +16,9 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           release: false
-      
+
       - uses: mymindstorm/setup-emsdk@v14
-      
+
       - uses: actions/checkout@v4
 
       - name: Install Linux dependencies
@@ -30,18 +30,25 @@ jobs:
       - name: Build web
         run: ./build_web.sh
 
+      - name: Deploy to Vercel
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx vercel deploy build/web --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+
   build_macos:
     name: MacOS
     strategy:
       matrix:
         os: [macos-15-intel, macos-15]
-    runs-on: ${{matrix.os}}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: laytan/setup-odin@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           release: false
-      
+
       - uses: mymindstorm/setup-emsdk@v14
 
       - uses: actions/checkout@v4
@@ -64,6 +71,7 @@ jobs:
       - uses: mymindstorm/setup-emsdk@v14
 
       - uses: actions/checkout@v4
+
       - uses: ilammy/msvc-dev-cmd@v1
 
       - name: Build desktop
