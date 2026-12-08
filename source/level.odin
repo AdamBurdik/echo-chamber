@@ -141,7 +141,12 @@ get_level :: proc(id: string) -> (bool, Level) {
 	return exists, level
 }
 
-load_level_to_board :: proc(level_id: string, game_state: ^GameState, entrance_id: string) {
+load_level_to_board :: proc(
+	level_id: string,
+	game_state: ^GameState,
+	entrance_id: string,
+	award_discovery: bool = true,
+) {
 	board := &game_state.board
 	player := &game_state.player
 
@@ -203,7 +208,9 @@ load_level_to_board :: proc(level_id: string, game_state: ^GameState, entrance_i
 		}
 	}
 
-	give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
+	if award_discovery {
+		give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
+	}
 }
 
 transition_to_level :: proc(game_state: ^GameState, next_level: string, entrance_id: string) {
