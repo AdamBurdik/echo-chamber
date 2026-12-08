@@ -13,6 +13,7 @@ ControlsState :: struct {
 	enter_repeat_timer:   f32,
 	gameplay_focus:       ControlGameplayFocus,
 	market_element_index: i32,
+	traits_element_index: i32,
 }
 
 ControlGameplayFocus :: enum {
@@ -356,5 +357,43 @@ update_market_controls :: proc(game_state: ^GameState, dt: f32) {
 
 	if rl.IsKeyPressed(rl.KeyboardKey.X) {
 		transition_out_of_market(game_state)
+	}
+}
+
+/*
+	-----------------------------------
+		    TRAITS Controls
+	-----------------------------------
+*/
+
+update_traits_controls :: proc(game_state: ^GameState) {
+	controls := &game_state.controls
+	market := &game_state.market_state
+
+	if rl.IsKeyPressed(rl.KeyboardKey.RIGHT) {
+		if controls.traits_element_index == -1 {
+			controls.traits_element_index = 0
+			return
+		}
+
+		controls.traits_element_index = math.min(
+			controls.traits_element_index + 1,
+			get_trait_element_count(game_state) - 1,
+		)
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.LEFT) {
+		if controls.traits_element_index == -1 {
+			controls.traits_element_index = get_trait_element_count(game_state) - 1
+			return
+		}
+
+		controls.traits_element_index = math.max(0, controls.traits_element_index - 1)
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.ENTER) && controls.traits_element_index != -1 {
+		trait := game_state.trait_selection_state.traits[controls.traits_element_index]
+		give_trait(game_state, trait)
+		transition_out_of_trait_selection(game_state)
 	}
 }

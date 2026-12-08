@@ -115,17 +115,21 @@ update_trait_selection :: proc(game_state: ^GameState) {
 			}
 		}
 	}
+
+	update_traits_controls(game_state)
 }
 
 draw_trait_card :: proc(
 	game_state: ^GameState,
 	trait: Trait,
 	origin: rl.Vector2,
-	is_selected: bool,
+	index: i32,
 ) {
 	if trait == .NONE {
 		return
 	}
+
+	is_selected := index == game_state.trait_selection_state.selected_trait_index
 
 	trait_info := get_trait_info(trait)
 	raw_title := strings.clone_to_cstring(trait_info.title, context.temp_allocator)
@@ -174,6 +178,19 @@ draw_trait_card :: proc(
 		0,
 		COLOR_ROSE if is_selected else COLOR_DUST_PURPLE,
 	)
+
+	if index == game_state.controls.traits_element_index {
+		rl.DrawRectangleLinesEx(
+			{
+				origin.x + 21,
+				origin.y + 129,
+				61,
+				16,
+			},
+			1,
+			rl.RED,
+		)
+	}
 }
 
 draw_trait_selection :: proc(game_state: ^GameState) {
@@ -186,7 +203,7 @@ draw_trait_selection :: proc(game_state: ^GameState) {
 			game_state,
 			trait,
 			origin,
-			i32(i) == game_state.trait_selection_state.selected_trait_index,
+			i32(i),
 		)
 	}
 }
@@ -197,4 +214,16 @@ transition_to_trait_selection :: proc(game_state: ^GameState) {
 
 transition_out_of_trait_selection :: proc(game_state: ^GameState) {
 	transition_to_scene(game_state, .GAMEPLAY)
+}
+
+get_trait_element_count :: proc(game_state: ^GameState) -> i32 {
+	amount: i32 = 0
+
+	for trait in game_state.trait_selection_state.traits {
+		if trait != .NONE {
+			amount += 1
+		}
+	}
+
+	return amount
 }
