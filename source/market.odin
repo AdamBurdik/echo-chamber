@@ -52,11 +52,13 @@ draw_purchasable_element :: proc(
 	game_state: ^GameState,
 	unlockable: Unlockable,
 	origin: rl.Vector2,
-	is_hovering: bool,
+	index: i32,
 ) {
 	if unlockable == .NONE {
 		return
 	}
+
+	is_hovering := index == game_state.market_state.hovering_purchase_button
 
 	purchasable_info := get_purchasable_info(unlockable)
 
@@ -159,6 +161,14 @@ draw_purchasable_element :: proc(
 			COLOR_ECHO_BG,
 		)
 	}
+
+	if index == game_state.controls.market_element_index {
+		rl.DrawRectangleLinesEx(
+			{origin.x + 25, origin.y + MARKET_ELEMENT_HEIGHT - 5, 50, 11},
+			1,
+			COLOR_PEACH,
+		)
+	}
 }
 
 draw_market :: proc(game_state: ^GameState) {
@@ -168,12 +178,7 @@ draw_market :: proc(game_state: ^GameState) {
 	origin := rl.Vector2{MARKET_ELEMENT_ORIGIN.x, MARKET_ELEMENT_ORIGIN.y}
 
 	for unlockable, i in game_state.market_state.elements {
-		draw_purchasable_element(
-			game_state,
-			unlockable,
-			origin,
-			i32(i) == game_state.market_state.hovering_purchase_button,
-		)
+		draw_purchasable_element(game_state, unlockable, origin, i32(i))
 
 		origin.x += MARKET_ELEMENT_WIDTH + MARKET_ELEMENT_HORIZONTAL_GAP
 		if i == 2 {
@@ -181,9 +186,15 @@ draw_market :: proc(game_state: ^GameState) {
 			origin.y += MARKET_ELEMENT_HEIGHT + MARKET_ELEMENT_VERTICLA_GAP
 		}
 	}
+
+	draw_market_controls(game_state)
 }
 
 buy_purchasable :: proc(game_state: ^GameState, unlockable: Unlockable) {
+	if has_unlockable(game_state, unlockable) {
+		return
+	}
+
 	info := get_purchasable_info(unlockable)
 
 	if game_state.progress.echo_shards < info.price {
@@ -222,9 +233,7 @@ update_market :: proc(dt: f32, game_state: ^GameState) {
 		}
 	}
 
-	if rl.IsKeyPressed(rl.KeyboardKey.ESCAPE) {
-		transition_out_of_market(game_state)
-	}
+	update_market_controls(game_state, dt)
 }
 
 transition_to_market :: proc(game_state: ^GameState) {
@@ -233,4 +242,15 @@ transition_to_market :: proc(game_state: ^GameState) {
 
 transition_out_of_market :: proc(game_state: ^GameState) {
 	transition_to_scene(game_state, .GAMEPLAY)
+}
+
+get_market_element_count :: proc(game_state: ^GameState) -> i32 {
+	amount: i32 = 0
+
+	for element in game_state.market_state.elements {
+		if element != .NONE {
+			amount += 1
+		}
+	}
+	return amount
 }
