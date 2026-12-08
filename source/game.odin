@@ -84,6 +84,7 @@ init :: proc(
 	}
 	game_state.controls = {
 		selected_card_index = -1,
+		market_element_index = -1,		
 	}
 
 	game_state.progress = load_game_progress(&game_state)

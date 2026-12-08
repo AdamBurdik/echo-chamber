@@ -9,9 +9,10 @@ ENTER_HOLD_INITIAL_DELAY :: 0.35
 ENTER_HOLD_REPEAT_DELAY :: 0.08
 
 ControlsState :: struct {
-	selected_card_index: i32,
-	enter_repeat_timer:  f32,
-	gameplay_focus:      ControlGameplayFocus,
+	selected_card_index:  i32,
+	enter_repeat_timer:   f32,
+	gameplay_focus:       ControlGameplayFocus,
+	market_element_index: i32,
 }
 
 ControlGameplayFocus :: enum {
@@ -23,6 +24,12 @@ ControlLine :: struct {
 	icon: ^rl.Texture,
 	text: string,
 }
+
+/*
+	-----------------------------------
+		    GAMEPLAY Controls
+	-----------------------------------
+*/
 
 draw_gameplay_controls :: proc(game_state: ^GameState) {
 	is_card_selected :=
@@ -263,11 +270,11 @@ update_gameplay_begin_controls :: proc(game_state: ^GameState, dt: f32) {
 		game_state.controls.gameplay_focus = .QUEUE
 	}
 
-    if !is_simulation_running {
-        if rl.IsKeyPressed(rl.KeyboardKey.ENTER) {
-            run_simulation(game_state)
-        }
-    }
+	if !is_simulation_running {
+		if rl.IsKeyPressed(rl.KeyboardKey.ENTER) {
+			run_simulation(game_state)
+		}
+	}
 }
 
 update_gameplay_controls :: proc(game_state: ^GameState, dt: f32) {
@@ -275,5 +282,79 @@ update_gameplay_controls :: proc(game_state: ^GameState, dt: f32) {
 		update_gameplay_queue_controls(game_state, dt)
 	} else {
 		update_gameplay_begin_controls(game_state, dt)
+	}
+}
+
+/*
+	-----------------------------------
+		    MARKET Controls
+	-----------------------------------
+*/
+
+draw_market_controls :: proc(game_state: ^GameState) {
+	lines: [3]ControlLine = {
+		{&cancel_icon_texture, "close"},
+		{&left_right_icon_texture, "cycle"},
+		{&enter_icon_texture, "purchase"},
+	}
+
+	for line, i in lines {
+		rl.DrawTextureEx(
+			line.icon^,
+			{CONTROLS_ORIGIN.x, CONTROLS_ORIGIN.y - f32(13 * i)},
+			0,
+			1,
+			COLOR_PEACH,
+		)
+
+		raw_text := strings.clone_to_cstring(line.text, context.temp_allocator)
+		text_size := rl.MeasureTextEx(tiny5_font, raw_text, 9, 0)
+
+		rl.DrawTextEx(
+			tiny5_font,
+			raw_text,
+			{
+				math.round(CONTROLS_ORIGIN.x + 15), // + 47 - text_size.x,
+				CONTROLS_ORIGIN.y - f32(13 * i) + 2,
+			},
+			9,
+			0,
+			COLOR_CHARTREUSE,
+		)
+	}
+}
+
+update_market_controls :: proc(game_state: ^GameState, dt: f32) {
+	controls := &game_state.controls
+	market := &game_state.market_state
+
+	if rl.IsKeyPressed(rl.KeyboardKey.RIGHT) {
+		if controls.market_element_index == -1 {
+			controls.market_element_index = 0
+			return
+		}
+
+		controls.market_element_index = math.min(
+			controls.market_element_index + 1,
+			get_market_element_count(game_state) - 1,
+		)
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.LEFT) {
+		if controls.market_element_index == -1 {
+			controls.market_element_index = len(market.elements) - 1
+			return
+		}
+
+		controls.market_element_index = math.max(0, controls.market_element_index - 1)
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.ENTER) && controls.market_element_index != -1 {
+		unlockable := game_state.market_state.elements[controls.market_element_index]
+		buy_purchasable(game_state, unlockable)
+	}
+
+	if rl.IsKeyPressed(rl.KeyboardKey.X) {
+		transition_out_of_market(game_state)
 	}
 }

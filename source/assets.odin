@@ -92,6 +92,8 @@ up_down_icon_texture: rl.Texture
 space_icon_texture: rl.Texture
 shift_icon_texture: rl.Texture
 delete_icon_texture: rl.Texture
+cancel_icon_texture: rl.Texture
+left_right_icon_texture: rl.Texture
 
 // Fonts
 tiny5_font: rl.Font
@@ -214,6 +216,8 @@ load_assets :: proc() {
 	space_icon_texture = load_texture("icons/space.png")
 	shift_icon_texture = load_texture("icons/shift.png")
 	delete_icon_texture = load_texture("icons/delete.png")
+	cancel_icon_texture = load_texture("icons/cancel.png")
+	left_right_icon_texture = load_texture("icons/left_right.png")
 
 	goblin_idle = load_directional_entity("goblin_idle")
 	cultist_idle = load_directional_entity("cultist_idle")
