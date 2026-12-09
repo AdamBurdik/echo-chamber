@@ -584,18 +584,33 @@ direction_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	box := prompt_box(p)
 	n := len(CardinalDirection)
 	width := (box.width - 12 - f32(n - 1) * 2) / f32(n)
-	return {box.x + 6 + f32(i) * (width + 2), box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 12, width, 14}
+	return {
+		box.x + 6 + f32(i) * (width + 2),
+		box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 12,
+		width,
+		14,
+	}
 }
 
 enemy_pick_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	box := prompt_box(p)
 	size := f32(TILE_SIZE)
-	return {box.x + 6 + f32(i) * (size + 3), box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 12, size, size}
+	return {
+		box.x + 6 + f32(i) * (size + 3),
+		box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 12,
+		size,
+		size,
+	}
 }
 
 trigger_row_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	box := prompt_box(p)
-	return {box.x + 6, box.y + 20 + f32(i) * TRIGGER_ROW_HEIGHT, box.width - 12, TRIGGER_ROW_HEIGHT - 4}
+	return {
+		box.x + 6,
+		box.y + 20 + f32(i) * TRIGGER_ROW_HEIGHT,
+		box.width - 12,
+		TRIGGER_ROW_HEIGHT - 4,
+	}
 }
 
 trigger_delete_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
@@ -1002,7 +1017,8 @@ update_level_editor :: proc(state: ^LevelEditorState) {
 		return
 	}
 	if state.wait_mouse_release {
-		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) || rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
+		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) ||
+		   rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
 			return
 		}
 		state.wait_mouse_release = false

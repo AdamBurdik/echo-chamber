@@ -190,11 +190,17 @@ place_spikes :: proc(game_state: ^GameState, coord: Coord) {
 	}
 }
 
-get_exit_in_level :: proc(level: ^CachedLevel, exit_id: string) -> (found: bool, exit: ^CachedLevelExit) {
+get_exit_in_level :: proc(
+	level: ^CachedLevel,
+	exit_id: string,
+) -> (
+	found: bool,
+	exit: ^CachedLevelExit,
+) {
 	for _, &exit in level.exits {
-		 if exit.id == exit_id {
+		if exit.id == exit_id {
 			return true, &exit
-		 }
+		}
 	}
 	return false, {}
 }

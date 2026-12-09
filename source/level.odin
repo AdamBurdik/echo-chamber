@@ -78,7 +78,7 @@ LevelTrap :: struct {
 
 LevelEntrancePair :: struct {
 	level:    ^Level,
-    entrance: ^LevelEntrance,
+	entrance: ^LevelEntrance,
 }
 
 
@@ -233,11 +233,20 @@ generate_level_exits :: proc(game_state: ^GameState, level_id: string) {
 			// Again... we assume that entrance and exit will have same ids
 			found, entrance := get_exit_in_level(&board.cached_levels[level_id], exit.id)
 			if !found {
-				log.errorf("Cannot find coresponding entrance with id: %s to exit at level %s", exit.id, level_id)
+				log.errorf(
+					"Cannot find coresponding entrance with id: %s to exit at level %s",
+					exit.id,
+					level_id,
+				)
 				continue
 			}
 
-			next_level_id, next_entrance_id := generate_connected_level(game_state, exit.direction, level_id, entrance.id)
+			next_level_id, next_entrance_id := generate_connected_level(
+				game_state,
+				exit.direction,
+				level_id,
+				entrance.id,
+			)
 			log.infof(
 				"Generated exit on %s at %v (dir: %v) -> next_level: '%s', entrance: '%s'",
 				level_id,
@@ -290,11 +299,20 @@ spawn_level_to_board :: proc(game_state: ^GameState, level_id: string, entrance_
 			// Again... we assume that entrance and exit will have same ids
 			found, entrance := get_exit_in_level(&board.cached_levels[level_id], exit.id)
 			if !found {
-				log.errorf("Cannot find coresponding entrance with id: %s to exit at level %s", exit.id, level_id)
+				log.errorf(
+					"Cannot find coresponding entrance with id: %s to exit at level %s",
+					exit.id,
+					level_id,
+				)
 				continue
 			}
 
-			next_level_id, next_entrance_id := generate_connected_level(game_state, exit.direction, level_id, entrance.id)
+			next_level_id, next_entrance_id := generate_connected_level(
+				game_state,
+				exit.direction,
+				level_id,
+				entrance.id,
+			)
 
 			// Re-fetch &exit AFTER generate_connected_level, because inserting into
 			// board.cached_levels may have reallocated and moved the CachedLevel struct!
@@ -352,7 +370,7 @@ find_all_levels_with_entrance :: proc(
 	direction: CardinalDirection,
 	allocator: runtime.Allocator = context.temp_allocator,
 ) -> [dynamic]LevelEntrancePair {
-	all := make([dynamic]LevelEntrancePair, allocator=allocator)
+	all := make([dynamic]LevelEntrancePair, allocator = allocator)
 
 	for level_id, &level in level_map {
 		if !level.can_be_generated {continue}
@@ -381,4 +399,3 @@ clone_level :: proc(src: ^Level, allocator := context.allocator) -> Level {
 		spawns = slice.clone(src.spawns, allocator),
 	}
 }
-

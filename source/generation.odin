@@ -25,11 +25,11 @@ generate_connected_level :: proc(
 		return
 	}
 
-    log.debugf("Found %d possible levels with entrances", len(all))
-    
-    pair := all[random.int_range(0, len(all))]
-    level := pair.level
-    entrance := pair.entrance
+	log.debugf("Found %d possible levels with entrances", len(all))
+
+	pair := all[random.int_range(0, len(all))]
+	level := pair.level
+	entrance := pair.entrance
 
 	new_level_id := generate_level_id(level.id)
 	game_state.board.cached_levels[new_level_id] = cache_level(level)
@@ -52,9 +52,9 @@ generate_connected_level :: proc(
 	exit_to_previous.entrance_id = strings.clone(previous_entrance_id)
 	exit_to_previous.is_generated = true
 
-    // TODO: Spawn enemies based on threat budget. 
-    // Idea is to first generate enemy list and then find level in `all` array which would work.
-    // Each enemy should have threat cost or smth like that.
+	// TODO: Spawn enemies based on threat budget.
+	// Idea is to first generate enemy list and then find level in `all` array which would work.
+	// Each enemy should have threat cost or smth like that.
 
 	return new_level_id, strings.clone(entrance.id)
 }

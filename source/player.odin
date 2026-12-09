@@ -51,18 +51,22 @@ Player :: struct {
 
 create_player :: proc() -> Player {
 	return Player {
-		grid_pos         = {0, 0},
-		direction        = .DOWN,
-		max_health       = 100,
-		health           = 100,
-		experience       = 7563,
-		required_xp      = 10000,
-		xp_level         = 4,
+		grid_pos = {0, 0},
+		direction = .DOWN,
+		max_health = 100,
+		health = 100,
+		experience = 7563,
+		required_xp = 10000,
+		xp_level = 4,
 		level_multiplier = 1,
 	}
 }
 
-draw_slash_effect :: proc(player: ^Player, player_center: rl.Vector2, direction: CardinalDirection) {
+draw_slash_effect :: proc(
+	player: ^Player,
+	player_center: rl.Vector2,
+	direction: CardinalDirection,
+) {
 	frame_index := i32(map_range(player.slashing_t, 0, f32(slash_effect.frame_count)))
 
 	effect := slash_effect.frames[frame_index]
@@ -76,14 +80,7 @@ draw_slash_effect :: proc(player: ^Player, player_center: rl.Vector2, direction:
 	origin := rl.Vector2{width / 2, height / 2 + PLAYER_HEIGHT / 1.1}
 
 
-	rl.DrawTexturePro(
-		effect,
-		source,
-		dest,
-		origin,
-		get_direction_rotation(direction),
-		rl.WHITE,
-	)
+	rl.DrawTexturePro(effect, source, dest, origin, get_direction_rotation(direction), rl.WHITE)
 }
 
 draw_player :: proc(game_state: ^GameState) {

@@ -8,10 +8,10 @@ package game
 
 import "base:runtime"
 import "core:c"
+import "core:encoding/base64"
+import "core:fmt"
 import "core:log"
 import "core:strings"
-import "core:fmt"
-import "core:encoding/base64"
 
 // These will be linked in by emscripten.
 @(default_calling_convention = "c")
@@ -120,32 +120,32 @@ _write_entire_file :: proc(name: string, data: []byte, truncate := true) -> (suc
 }
 
 _read_persistent_file :: proc(name: string, allocator := context.allocator) -> (bool, []byte) {
-    js_code := fmt.tprintf(`window.loadGameFromBrowser("%s")`, name)
-    cstr := emscripten_run_script_string(strings.clone_to_cstring(js_code, context.temp_allocator))
-    if cstr == nil {
-        return false, nil
-    }
-    
-    base64_str := string(cstr)
-    if len(base64_str) == 0 {
-        return false, nil
-    }
+	js_code := fmt.tprintf(`window.loadGameFromBrowser("%s")`, name)
+	cstr := emscripten_run_script_string(strings.clone_to_cstring(js_code, context.temp_allocator))
+	if cstr == nil {
+		return false, nil
+	}
 
-    decoded_bytes, err := base64.decode(base64_str, allocator = allocator)
-    if err != nil {
-        return false, nil
-    }
+	base64_str := string(cstr)
+	if len(base64_str) == 0 {
+		return false, nil
+	}
 
-    return true, decoded_bytes
+	decoded_bytes, err := base64.decode(base64_str, allocator = allocator)
+	if err != nil {
+		return false, nil
+	}
+
+	return true, decoded_bytes
 }
 
 _write_persistent_file :: proc(name: string, data: []byte) -> bool {
-    base64_str, err := base64.encode(data, base64.ENC_TABLE, context.temp_allocator)
-    if err != nil {
-        return false
-    }
-    
-    js_code := fmt.tprintf(`window.saveGameToBrowser("%s", "%s");`, name, base64_str)
-    emscripten_run_script(strings.clone_to_cstring(js_code, context.temp_allocator))
-    return true
+	base64_str, err := base64.encode(data, base64.ENC_TABLE, context.temp_allocator)
+	if err != nil {
+		return false
+	}
+
+	js_code := fmt.tprintf(`window.saveGameToBrowser("%s", "%s");`, name, base64_str)
+	emscripten_run_script(strings.clone_to_cstring(js_code, context.temp_allocator))
+	return true
 }

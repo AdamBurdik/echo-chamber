@@ -23,7 +23,6 @@ heuristic :: proc(a, b: Coord) -> i32 {
 }
 
 
-
 // Finds shortest path from start to end tile using A*
 // Returns list of coords to the target in order.
 // *Does not include starting coord. Includes target node

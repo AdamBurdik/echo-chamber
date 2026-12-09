@@ -110,7 +110,7 @@ update_trait_selection :: proc(game_state: ^GameState) {
 
 			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 				give_trait(game_state, trait)
-                transition_out_of_trait_selection(game_state)
+				transition_out_of_trait_selection(game_state)
 				return
 			}
 		}
@@ -119,12 +119,7 @@ update_trait_selection :: proc(game_state: ^GameState) {
 	update_traits_controls(game_state)
 }
 
-draw_trait_card :: proc(
-	game_state: ^GameState,
-	trait: Trait,
-	origin: rl.Vector2,
-	index: i32,
-) {
+draw_trait_card :: proc(game_state: ^GameState, trait: Trait, origin: rl.Vector2, index: i32) {
 	if trait == .NONE {
 		return
 	}
@@ -180,16 +175,7 @@ draw_trait_card :: proc(
 	)
 
 	if index == game_state.controls.traits_element_index {
-		rl.DrawRectangleLinesEx(
-			{
-				origin.x + 21,
-				origin.y + 129,
-				61,
-				16,
-			},
-			1,
-			rl.RED,
-		)
+		rl.DrawRectangleLinesEx({origin.x + 21, origin.y + 129, 61, 16}, 1, rl.RED)
 	}
 }
 
@@ -199,12 +185,7 @@ draw_trait_selection :: proc(game_state: ^GameState) {
 
 	for trait, i in game_state.trait_selection_state.traits {
 		origin: rl.Vector2 = {84 + f32(i * 121), 78}
-		draw_trait_card(
-			game_state,
-			trait,
-			origin,
-			i32(i),
-		)
+		draw_trait_card(game_state, trait, origin, i32(i))
 	}
 }
 
