@@ -297,6 +297,6 @@ attack_enemy :: proc(enemy: ^Enemy, damage: i32, game_state: ^GameState) {
 	if forward == game_state.player.grid_pos {
 		// Player is actually forward, so we can atack him
 		enemy.is_attacking = true
-		damage_player(&game_state.player, damage)
+		damage_player(game_state, damage)
 	}
 }

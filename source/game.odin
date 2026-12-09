@@ -72,16 +72,7 @@ init :: proc(
 	game_state.board = create_board("0")
 	game_state.queue = Queue{}
 
-	game_state.player = Player {
-		grid_pos         = {0, 0},
-		direction        = .DOWN,
-		max_health       = 100,
-		health           = 100,
-		experience       = 7563,
-		required_xp      = 10000,
-		xp_level         = 4,
-		level_multiplier = 1,
-	}
+	game_state.player = create_player()
 	game_state.controls = {
 		selected_card_index = -1,
 		market_element_index = -1,		
@@ -136,6 +127,7 @@ update :: proc() {
 	case .GAMEPLAY:
 		update_gameplay_scene(dt, &game_state)
 	case .DEATH_SCREEN:
+		update_death_screen(&game_state)
 	case .LEVEL_EDITOR:
 		update_level_editor(&game_state.level_editor_state)
 	case .MARKET:
@@ -154,6 +146,7 @@ update :: proc() {
 		case .GAMEPLAY:
 			draw_gameplay_scene(&game_state)
 		case .DEATH_SCREEN:
+			draw_death_screen()
 		case .LEVEL_EDITOR:
 			draw_level_editor(&game_state)
 		case .MARKET:

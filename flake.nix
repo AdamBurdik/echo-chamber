@@ -12,6 +12,7 @@
         default = pkgs.mkShell {
           nativeBuildInputs = with pkgs; [
             odin
+            ols
             pkg-config
           ];
           buildInputs = with pkgs; [

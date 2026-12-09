@@ -49,6 +49,19 @@ Player :: struct {
 	message_cooldown_t: f32,
 }
 
+create_player :: proc() -> Player {
+	return Player {
+		grid_pos         = {0, 0},
+		direction        = .DOWN,
+		max_health       = 100,
+		health           = 100,
+		experience       = 7563,
+		required_xp      = 10000,
+		xp_level         = 4,
+		level_multiplier = 1,
+	}
+}
+
 draw_slash_effect :: proc(player: ^Player, player_center: rl.Vector2, direction: CardinalDirection) {
 	frame_index := i32(map_range(player.slashing_t, 0, f32(slash_effect.frame_count)))
 
@@ -164,7 +177,7 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 			if trap_exists {
 				switch trap.type {
 				case .SPIKES:
-					damage_player(&game_state.player, SPIKE_TRAP_DAMAGE)
+					damage_player(game_state, SPIKE_TRAP_DAMAGE)
 					delete_trap(game_state, game_state.player.target_grid_pos)
 				}
 			}
@@ -292,12 +305,19 @@ spin_attack :: proc(game_state: ^GameState, damage: i32) {
 	}
 }
 
-damage_player :: proc(player: ^Player, damage: i32) {
-	player.hit_overlay_t = PLAYER_HIT_TINT_DURATION
+damage_player :: proc(game_state: ^GameState, damage: i32) {
+	player := &game_state.player
 
-	player.health -= damage
 	if player.health <= 0 {
-		// TODO: Do some death screen or smth idk
+		return
+	}
+
+	player.hit_overlay_t = PLAYER_HIT_TINT_DURATION
+	player.health -= damage
+
+	if player.health <= 0 {
+		player.health = 0
+		transition_to_death_screen(game_state)
 	}
 }
 
