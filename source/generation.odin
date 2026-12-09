@@ -6,7 +6,7 @@ import random "core:math/rand"
 import "core:strings"
 
 generate_level_id :: proc(level_id: string, allocator := context.allocator) -> string {
-	num := random.int32_range(0, 70051)
+	num := random.int32_range(0, 70051) // This number was decided by my classmate, just fyi
 	return fmt.aprintf("%s-%d", level_id, num, allocator = allocator)
 }
 

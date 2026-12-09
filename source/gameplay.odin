@@ -1,0 +1,131 @@
+package game
+
+import rl "vendor:raylib"
+
+DragAxis :: enum {
+	None, // pressed, but not decided yet (a click if released now)
+	Horizontal, // discard slide
+	Vertical, // reorder
+}
+
+GameplayState :: struct {
+	// Interactive stuff
+	is_moving_card:                  bool,
+	moved_card_index:                i32,
+	mouse_pos:                       rl.Vector2,
+	moved_distance:                  f32,
+
+	// Press / drag tracking
+	is_pressing:                     bool,
+	press_on_handle:                 bool,
+	drag_axis:                       DragAxis,
+	grab_offset_y:                   f32, // mouse y minus card top at press time
+
+	// Transition
+	is_level_transitioning:          bool,
+	level_transition_t:              f32,
+	level_transition_next_level:     string,
+	level_transition_level_entrance: string,
+
+	// Generation
+	threat_budget:                   i32,
+}
+
+update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
+	update_gameplay_controls(game_state, dt)
+
+	player := &game_state.player
+	board := &game_state.board
+	gameplay_state := &game_state.gameplay_state
+
+	if gameplay_state.is_level_transitioning {
+		gameplay_state.level_transition_t += dt / TRANSITION_DURATION
+		if gameplay_state.level_transition_t >= 1 {
+			gameplay_state.is_level_transitioning = false
+			gameplay_state.level_transition_t = 0
+		}
+		if gameplay_state.level_transition_t >= 0.5 {
+			if board.current_level_id != gameplay_state.level_transition_next_level {
+				board.camera_offset = {0, 0}
+				player.hop_y = 0.0
+				player.jump_t = 0.0
+				player.jump_start_offset = {0, 0}
+				spawn_level_to_board(
+					game_state,
+					gameplay_state.level_transition_next_level,
+					gameplay_state.level_transition_level_entrance,
+				)
+			}
+		}
+	} else {
+		update_queue(game_state)
+		update_player(dt, game_state)
+		update_hud(game_state)
+		update_simulation(dt, game_state)
+		update_enemies(dt, game_state)
+
+		// TODO: Remove
+		if rl.IsKeyReleased(rl.KeyboardKey.W) {
+			player.prev_grid_pos = player.grid_pos
+			jump_player(game_state, CardinalDirection.UP, 1)
+			tick_enemies(game_state)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.S) {
+			player.prev_grid_pos = player.grid_pos
+			jump_player(game_state, CardinalDirection.DOWN, 1)
+			tick_enemies(game_state)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.A) {
+			player.prev_grid_pos = player.grid_pos
+			jump_player(game_state, CardinalDirection.LEFT, 1)
+			tick_enemies(game_state)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.D) {
+			player.prev_grid_pos = player.grid_pos
+			jump_player(game_state, CardinalDirection.RIGHT, 1)
+			tick_enemies(game_state)
+		}
+
+		// TODO: remove
+		if rl.IsKeyReleased(rl.KeyboardKey.F3) {
+			switch_scene(game_state, .LEVEL_EDITOR)
+		}
+		if rl.IsKeyReleased(rl.KeyboardKey.F6) {
+			// append(
+			// 	&game_state.queue.echo,
+			// 	Card {
+			// 		icon = .CURSE,
+			// 		lines = {"RUST CURSE"},
+			// 		is_curse = true,
+			// 		curse = .RUST,
+			// 		curse_target = .ECHO,
+			// 		echo_cooldown = 5,
+			// 	},
+			// )
+		}
+	}
+}
+
+draw_gameplay_scene :: proc(game_state: ^GameState) {
+	draw_board(game_state)
+	draw_enemies(game_state)
+
+	draw_queue(game_state)
+
+	if game_state.gameplay_state.is_level_transitioning {
+		if game_state.gameplay_state.level_transition_t < 0.5 {
+			alpha := map_range(game_state.gameplay_state.level_transition_t, 0, 0.5, 0, 255)
+
+			rl.DrawRectangle(70, 23, 232, 232, rl.Color{0, 0, 0, u8(alpha)})
+		} else {
+			alpha := map_range(game_state.gameplay_state.level_transition_t, 0.5, 1, 255, 0)
+
+			rl.DrawRectangle(70, 23, 232, 232, rl.Color{0, 0, 0, u8(alpha)})
+		}
+	}
+
+	draw_player(game_state)
+	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
+	draw_hud(game_state)
+	draw_gameplay_controls(game_state)
+}
