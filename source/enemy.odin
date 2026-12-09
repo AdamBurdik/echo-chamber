@@ -1,5 +1,6 @@
 package game
 
+import "base:runtime"
 import "core:fmt"
 import "core:log"
 import math "core:math"
@@ -19,6 +20,24 @@ EnemyType :: enum {
 	SLIME_QUARTER,
 	CULTIST,
 	VILLAGER,
+}
+
+EnemyDefinition :: struct {
+	max_health:  i32,
+	threat_cost: i32,
+}
+
+ENEMY_DEFINITIONS := [EnemyType]EnemyDefinition {
+	.GOBLIN = {max_health = 80, threat_cost = 5},
+	.SLIME_FULL = {max_health = 80, threat_cost = 7},
+	.SLIME_HALF = {max_health = 50, threat_cost = 5},
+	.SLIME_QUARTER = {max_health = 20, threat_cost = 3},
+	.CULTIST = {max_health = 45, threat_cost = 12},
+
+	// Big ass threat cost, so it does not actually spawn
+	// TODO: Probably split npcs and enemies so this wont be an issue
+	// But I like that you can actually kill it. Small easter egg I guess
+	.VILLAGER = {max_health = 4644, threat_cost = 999999},
 }
 
 Enemy :: struct {
@@ -299,4 +318,19 @@ attack_enemy :: proc(enemy: ^Enemy, damage: i32, game_state: ^GameState) {
 		enemy.is_attacking = true
 		damage_player(game_state, damage)
 	}
+}
+
+get_all_enemies_in_threat_budget :: proc(
+	threat_budget: i32,
+	allocator: runtime.Allocator = context.temp_allocator,
+) -> [dynamic]EnemyType {
+	all := make([dynamic]EnemyType, allocator = allocator)
+
+	for definition, type in ENEMY_DEFINITIONS {
+		if definition.threat_cost <= threat_budget {
+			append(&all, type)
+		}
+	}
+
+	return all
 }

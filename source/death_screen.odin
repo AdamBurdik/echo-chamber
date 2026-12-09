@@ -8,33 +8,6 @@ transition_to_death_screen :: proc(game_state: ^GameState) {
 	transition_to_scene(game_state, .DEATH_SCREEN)
 }
 
-restart_run :: proc(game_state: ^GameState) {
-	is_simulation_running = false
-	simulation_cooldown = 0
-	rotation_streak = 0
-	played_card_count = 0
-
-	delete(game_state.queue.stack)
-	delete(game_state.queue.selected)
-	delete(game_state.queue.echo)
-	game_state.queue = Queue{}
-
-	game_state.trait_set = {}
-	game_state.player = create_player()
-	game_state.gameplay_state = GameplayState {
-		moved_card_index = -1,
-	}
-	game_state.controls = ControlsState {
-		selected_card_index = -1,
-	}
-	create_board(game_state)
-
-	load_initial_level(game_state)
-	give_end_turn_cards(game_state, 10)
-
-	transition_to_scene(game_state, .GAMEPLAY)
-}
-
 update_death_screen :: proc(game_state: ^GameState) {
 	if game_state.is_transitioning {
 		return

@@ -55,29 +55,6 @@ init :: proc(
 	init_assets()
 	load_level_data()
 
-	game_state = {
-		trait_set = {},
-	}
-	if level_editor_mode {
-		switch_scene(&game_state, .LEVEL_EDITOR)
-		game_state.level_editor_state.working_directory = editor_working_dir
-		if len(level_to_edit) > 0 {
-			open_level(&game_state.level_editor_state, level_to_edit)
-		}
-	} else {
-		switch_scene(&game_state, .GAMEPLAY)
-	}
-
-	// Initialize systems and other stuff
-	game_state.queue = Queue{}
-
-	game_state.player = create_player()
-	game_state.controls = {
-		selected_card_index  = -1,
-		market_element_index = -1,
-		traits_element_index = -1,
-	}
-
 	game_state.progress = load_game_progress(&game_state)
 
 	run = true
@@ -94,9 +71,17 @@ init :: proc(
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
 	load_assets()
 
-	create_board(&game_state)
-
-	give_end_turn_cards(&game_state, 10)
+	if level_editor_mode {
+		switch_scene(&game_state, .LEVEL_EDITOR)
+		game_state.level_editor_state.working_directory = editor_working_dir
+		if len(level_to_edit) > 0 {
+			open_level(&game_state.level_editor_state, level_to_edit)
+		}
+	} else {
+		// TODO: Switch to main menu first, and dont start run right away
+		switch_scene(&game_state, .GAMEPLAY)
+		start_run(&game_state)
+	}
 }
 
 update :: proc() {

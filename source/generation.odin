@@ -1,7 +1,9 @@
 package game
 
+import "base:runtime"
 import "core:fmt"
 import "core:log"
+import "core:math"
 import random "core:math/rand"
 import "core:strings"
 
@@ -19,6 +21,7 @@ generate_connected_level :: proc(
 	level_id: string,
 	entrance_id: string,
 ) {
+	// List of all possible levels
 	all := find_all_levels_with_entrance(game_state, entrance_direction)
 	if len(all) < 1 {
 		log.errorf("No level found with matching entrance facing: %v", entrance_direction)
@@ -27,6 +30,7 @@ generate_connected_level :: proc(
 
 	log.debugf("Found %d possible levels with entrances", len(all))
 
+	shuffle_slice(all)
 	pair := all[random.int_range(0, len(all))]
 	level := pair.level
 	entrance := pair.entrance
@@ -35,9 +39,68 @@ generate_connected_level :: proc(
 	game_state.board.cached_levels[new_level_id] = cache_level(level)
 	cached_level := &game_state.board.cached_levels[new_level_id]
 
+	// Populate enemy spawns
+	spawn_amount := i32(len(cached_level.spawns))
+	remaining_threat_budget := game_state.gameplay_state.threat_budget
+
+	i: i32 = -1
+	for coord, &spawn in cached_level.spawns {
+		i = +1
+
+		spawns_left := spawn_amount - i
+
+		min_cost := i32(f32(remaining_threat_budget) / f32(spawns_left + 1))
+
+		candidates: [8]EnemyType
+		weights: [8]i32
+		enemy_count: i32 = 0
+		total_weight: i32 = 0
+
+		best_fallback: EnemyType
+		best_fallback_cost: i32 = 0
+
+		for type in EnemyType {
+			enemy_definition := ENEMY_DEFINITIONS[type]
+			if enemy_definition.threat_cost > remaining_threat_budget {
+				continue
+			}
+
+			if enemy_definition.threat_cost > best_fallback_cost {
+				best_fallback = type
+				best_fallback_cost = enemy_definition.threat_cost
+			}
+
+			if enemy_definition.threat_cost >= min_cost {
+				candidates[enemy_count] = type
+				weights[enemy_count] = enemy_definition.threat_cost * enemy_definition.threat_cost
+				total_weight += weights[enemy_count]
+				enemy_count += 1
+			}
+		}
+
+		if best_fallback_cost == 0 {break}
+
+		chosen := best_fallback
+		if enemy_count > 0 {
+			roll := random.int32_range(0, total_weight)
+			acc: i32 = 0
+			for i in 0 ..< enemy_count {
+				acc += weights[i]
+				if roll < acc {
+					chosen = candidates[i]
+					break
+				}
+			}
+		}
+
+		remaining_threat_budget -= ENEMY_DEFINITIONS[chosen].threat_cost
+		spawn_enemy_at(game_state, chosen, cached_level, new_level_id, &spawn)
+		log.debugf("Enemy %v spawned at %v", chosen, spawn.coord)
+	}
+
 	// Find exit that should go back to the previous level
-	// For this we assume that entrance and exit that corespond to each other, have the same id.
-	// If not, it breaks completly. Sooo dont create levels where this is not true.
+	// For this we assume that entrance and exit that correspond to each other, have the same id.
+	// If not, it breaks completely. Sooo dont create levels where this is not true.
 	exit_found, exit_to_previous := get_exit_in_level(cached_level, entrance.id)
 	if !exit_found {
 		log.errorf(
@@ -52,9 +115,26 @@ generate_connected_level :: proc(
 	exit_to_previous.entrance_id = strings.clone(previous_entrance_id)
 	exit_to_previous.is_generated = true
 
-	// TODO: Spawn enemies based on threat budget.
-	// Idea is to first generate enemy list and then find level in `all` array which would work.
-	// Each enemy should have threat cost or smth like that.
-
 	return new_level_id, strings.clone(entrance.id)
+}
+
+spawn_enemy_at :: proc(
+	game_state: ^GameState,
+	enemy: EnemyType,
+	level: ^CachedLevel,
+	level_id: string,
+	spawn: ^LevelSpawn,
+) {
+	enemy_definition := ENEMY_DEFINITIONS[enemy]
+
+	append(
+		&level.enemies,
+		Enemy {
+			type = enemy,
+			coord = spawn.coord,
+			level_id = level_id,
+			health = enemy_definition.max_health,
+			max_health = enemy_definition.max_health,
+		},
+	)
 }

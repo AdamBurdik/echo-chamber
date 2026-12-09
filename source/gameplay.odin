@@ -129,3 +129,43 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 	draw_hud(game_state)
 	draw_gameplay_controls(game_state)
 }
+
+calculate_initial_threat_level :: proc(game_state: ^GameState) -> i32 {
+	// TODO: Use run amount, playtime and other stuff to determinate starting threat level
+	return 30 
+}
+
+start_run :: proc(game_state: ^GameState) {
+	game_state.queue = Queue{}
+
+	game_state.trait_set = {}
+	game_state.player = create_player()
+	game_state.gameplay_state = GameplayState {
+		moved_card_index = -1,
+	}
+	game_state.controls = {
+		selected_card_index  = -1,
+		market_element_index = -1,
+		traits_element_index = -1,
+	}
+	create_board(game_state)
+
+	load_initial_level(game_state)
+	give_end_turn_cards(game_state, 10)
+
+	game_state.gameplay_state.threat_budget = calculate_initial_threat_level(game_state)
+
+	transition_to_scene(game_state, .GAMEPLAY)
+}
+
+restart_run :: proc(game_state: ^GameState) {
+	is_simulation_running = false
+	simulation_cooldown = 0
+	rotation_streak = 0
+	played_card_count = 0
+
+	delete(game_state.queue.stack)
+	delete(game_state.queue.selected)
+	delete(game_state.queue.echo)
+	start_run(game_state)
+}
