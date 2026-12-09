@@ -31,11 +31,20 @@ Tile :: struct {
 CachedLevel :: struct {
 	tiles:     map[Coord]Tile,
 	enemies:   [dynamic]Enemy,
-	exits:     map[Coord]LevelExit,
+	exits:     map[Coord]CachedLevelExit,
 	entrances: map[Coord]LevelEntrance,
 	triggers:  []LevelTrigger,
 	spawns:    map[Coord]LevelSpawn,
 	traps:     map[Coord]LevelTrap,
+}
+
+CachedLevelExit :: struct {
+	id:           string,
+	coord:        Coord,
+	next_level:   string,
+	entrance_id:  string,
+	direction:    CardinalDirection,
+	is_generated: bool,
 }
 
 Board :: struct {
@@ -45,10 +54,13 @@ Board :: struct {
 	camera_offset:    rl.Vector2,
 }
 
-create_board :: proc(initial_level: string) -> Board {
-	board := Board{}
-	board.current_level_id = initial_level
-	return board
+create_board :: proc(game_state: ^GameState) {
+	game_state.board = {}
+	game_state.board.current_level_id = "0"
+
+	// Load first two static levels
+	load_initial_level(game_state)
+	spawn_level_to_board(game_state, "0", "0")
 }
 
 get_surrounding_coords :: proc(center: Coord, radius: i32) -> []Coord {
@@ -176,4 +188,13 @@ place_spikes :: proc(game_state: ^GameState, coord: Coord) {
 		coord = coord,
 		type  = .SPIKES,
 	}
+}
+
+get_exit_in_level :: proc(level: ^CachedLevel, exit_id: string) -> (found: bool, exit: ^CachedLevelExit) {
+	for _, &exit in level.exits {
+		 if exit.id == exit_id {
+			return true, &exit
+		 }
+	}
+	return false, {}
 }

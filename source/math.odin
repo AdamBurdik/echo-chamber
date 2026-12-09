@@ -2,8 +2,8 @@ package game
 
 import "core:log"
 import math "core:math"
-import rl "vendor:raylib"
 import random "core:math/rand"
+import rl "vendor:raylib"
 
 CardinalDirection :: enum {
 	UP,
@@ -68,6 +68,20 @@ get_rotated_direction :: proc(
 		}
 	}
 	panic("unhandled CardinalDirection rotated case")
+}
+
+get_oposite_direction :: proc(direction: CardinalDirection) -> CardinalDirection {
+	switch direction {
+	case .UP:
+		return .DOWN
+	case .DOWN:
+		return .UP
+	case .LEFT:
+		return .RIGHT
+	case .RIGHT:
+		return .LEFT
+	}
+	panic("unhandled CardinalDirection opposite case")
 }
 
 check_collision_rect_point :: proc(rect: rl.Rectangle, point: rl.Vector2) -> bool {
@@ -163,12 +177,12 @@ get_tile_from_angle :: proc(start: Coord, angle_rad: f32, distance: f32) -> Coor
 }
 
 shuffle_slice :: proc(arr: [dynamic]$T) {
-    n := len(arr)
-    if n <= 1 do return
+	n := len(arr)
+	if n <= 1 do return
 
-    for i := n - 1; i > 0; i -= 1 {
-        j := random.int_max(i + 1)
-        
-        arr[i], arr[j] = arr[j], arr[i]
-    }
+	for i := n - 1; i > 0; i -= 1 {
+		j := random.int_max(i + 1)
+
+		arr[i], arr[j] = arr[j], arr[i]
+	}
 }

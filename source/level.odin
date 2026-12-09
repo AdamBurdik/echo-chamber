@@ -4,6 +4,8 @@ import "base:runtime"
 import "core:encoding/json"
 import "core:log"
 import random "core:math/rand"
+import "core:slice"
+import "core:strings"
 
 TRANSITION_DURATION :: 0.5
 
@@ -12,13 +14,14 @@ ASSETS_LEVELS := #load_directory("../assets/levels")
 level_map: map[string]Level
 
 Level :: struct {
-	id:        string,
-	tiles:     []LevelTile,
-	exits:     []LevelExit,
-	entrances: []LevelEntrance,
-	entities:  []LevelEntity,
-	triggers:  []LevelTrigger,
-	spawns:    []LevelSpawn,
+	id:               string,
+	can_be_generated: bool,
+	tiles:            []LevelTile,
+	exits:            []LevelExit,
+	entrances:        []LevelEntrance,
+	entities:         []LevelEntity,
+	triggers:         []LevelTrigger,
+	spawns:           []LevelSpawn,
 }
 
 LevelTile :: struct {
@@ -31,11 +34,13 @@ LevelExit :: struct {
 	coord:       Coord,
 	next_level:  string,
 	entrance_id: string,
+	direction:   CardinalDirection,
 }
 
 LevelEntrance :: struct {
-	id:    string,
-	coord: Coord,
+	id:        string,
+	coord:     Coord,
+	direction: CardinalDirection,
 }
 
 LevelEntity :: struct {
@@ -71,6 +76,12 @@ LevelTrap :: struct {
 	type:  TrapType,
 }
 
+LevelEntrancePair :: struct {
+	level:    ^Level,
+    entrance: ^LevelEntrance,
+}
+
+
 cache_level :: proc(level: ^Level) -> CachedLevel {
 	tiles: map[Coord]Tile
 	for tile in level.tiles {
@@ -93,9 +104,16 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 		)
 	}
 
-	exits: map[Coord]LevelExit
+	exits: map[Coord]CachedLevelExit
 	for exit in level.exits {
-		exits[exit.coord] = exit
+		exits[exit.coord] = CachedLevelExit {
+			id           = exit.id,
+			coord        = exit.coord,
+			next_level   = exit.next_level,
+			entrance_id  = exit.entrance_id,
+			direction    = exit.direction,
+			is_generated = false,
+		}
 	}
 
 	entrances: map[Coord]LevelEntrance
@@ -141,30 +159,17 @@ get_level :: proc(id: string) -> (bool, Level) {
 	return exists, level
 }
 
-load_level_to_board :: proc(
-	level_id: string,
-	game_state: ^GameState,
-	entrance_id: string,
-	award_discovery: bool = true,
-) {
-	board := &game_state.board
-	player := &game_state.player
+load_initial_level :: proc(game_state: ^GameState) {
+	// Hardcoded initial level ids
+	level_id := "0"
+	entrance_id := "0"
 
-	cached, is_cached := board.cached_levels[level_id]
-	if is_cached {
-		board.current_level_id = level_id
-		for coord, entrance in cached.entrances {
-			if entrance.id == entrance_id {
-				player.grid_pos = entrance.coord
-				break
-			}
-		}
-		return
-	}
+	player := &game_state.player
+	board := &game_state.board
 
 	exists, level := get_level(level_id)
 	if !exists {
-		log.panicf("No levelf found: %s", level_id)
+		log.panicf("No level found: %s", level_id)
 	}
 
 	log.info("Loading level to board")
@@ -178,13 +183,14 @@ load_level_to_board :: proc(
 	board.cached_levels[level.id] = cache_level(&level)
 	cached_level := &board.cached_levels[level.id]
 	board.current_level_id = level.id
+	generate_level_exits(game_state, level.id)
 
-	for level_tile in level.tiles {
-		coord: Coord = {level_tile.coord.x, level_tile.coord.y}
+	// for level_tile in level.tiles {
+	// 	coord: Coord = {level_tile.coord.x, level_tile.coord.y}
 
 
-		cached_level.tiles[coord] = Tile{level_tile.type}
-	}
+	// 	cached_level.tiles[coord] = Tile{level_tile.type}
+	// }
 
 	log.info("Spawning entities in spawns")
 	for spawn in level.spawns {
@@ -207,9 +213,96 @@ load_level_to_board :: proc(
 			)
 		}
 	}
+}
 
-	if award_discovery {
-		give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
+generate_level_exits :: proc(game_state: ^GameState, level_id: string) {
+	board := &game_state.board
+	cached, is_cached := &board.cached_levels[level_id]
+	if !is_cached {
+		return
+	}
+
+	exit_coords := make([dynamic]Coord, context.temp_allocator)
+	for coord in cached.exits {
+		append(&exit_coords, coord)
+	}
+
+	for coord in exit_coords {
+		exit := &board.cached_levels[level_id].exits[coord]
+		if !exit.is_generated {
+			// Again... we assume that entrance and exit will have same ids
+			found, entrance := get_exit_in_level(&board.cached_levels[level_id], exit.id)
+			if !found {
+				log.errorf("Cannot find coresponding entrance with id: %s to exit at level %s", exit.id, level_id)
+				continue
+			}
+
+			next_level_id, next_entrance_id := generate_connected_level(game_state, exit.direction, level_id, entrance.id)
+			log.infof(
+				"Generated exit on %s at %v (dir: %v) -> next_level: '%s', entrance: '%s'",
+				level_id,
+				coord,
+				exit.direction,
+				next_level_id,
+				next_entrance_id,
+			)
+
+			exit = &board.cached_levels[level_id].exits[coord]
+			exit.is_generated = true
+			exit.next_level = next_level_id
+			exit.entrance_id = next_entrance_id
+		}
+	}
+}
+
+// Gets cached level and loads it to screen.
+spawn_level_to_board :: proc(game_state: ^GameState, level_id: string, entrance_id: string) {
+	board := &game_state.board
+	player := &game_state.player
+
+	cached, is_cached := &board.cached_levels[level_id]
+	if !is_cached {
+		log.panicf(
+			"Trying to spawn level that is not cached: %s (entrance_id: %s)",
+			level_id,
+			entrance_id,
+		)
+	}
+
+	board.current_level_id = level_id
+	for coord, entrance in cached.entrances {
+		if entrance.id == entrance_id {
+			player.grid_pos = entrance.coord
+			break
+		}
+	}
+
+	// Collect exit coordinates so we don't hold pointers across map insertions
+	exit_coords := make([dynamic]Coord, context.temp_allocator)
+	for coord in cached.exits {
+		append(&exit_coords, coord)
+	}
+
+	for coord in exit_coords {
+		// Always look up fresh from board.cached_levels in case a previous iteration resized the map
+		exit := &board.cached_levels[level_id].exits[coord]
+		if !exit.is_generated {
+			// Again... we assume that entrance and exit will have same ids
+			found, entrance := get_exit_in_level(&board.cached_levels[level_id], exit.id)
+			if !found {
+				log.errorf("Cannot find coresponding entrance with id: %s to exit at level %s", exit.id, level_id)
+				continue
+			}
+
+			next_level_id, next_entrance_id := generate_connected_level(game_state, exit.direction, level_id, entrance.id)
+
+			// Re-fetch &exit AFTER generate_connected_level, because inserting into
+			// board.cached_levels may have reallocated and moved the CachedLevel struct!
+			exit = &board.cached_levels[level_id].exits[coord]
+			exit.is_generated = true
+			exit.next_level = next_level_id
+			exit.entrance_id = next_entrance_id
+		}
 	}
 }
 
@@ -221,7 +314,7 @@ transition_to_level :: proc(game_state: ^GameState, next_level: string, entrance
 	gameplay_state.level_transition_t = 0
 }
 
-get_level_exit_at :: proc(coord: Coord, game_state: ^GameState) -> (bool, LevelExit) {
+get_level_exit_at :: proc(coord: Coord, game_state: ^GameState) -> (bool, CachedLevelExit) {
 	exit, exists := get_current_level(game_state).exits[coord]
 	return exists, exit
 }
@@ -252,3 +345,40 @@ delete_trap :: proc(game_state: ^GameState, coord: Coord) {
 	level := get_current_level(game_state)
 	delete_key(&level.traps, coord)
 }
+
+// Finds level with entrance at specific direction
+find_all_levels_with_entrance :: proc(
+	game_state: ^GameState,
+	direction: CardinalDirection,
+	allocator: runtime.Allocator = context.temp_allocator,
+) -> [dynamic]LevelEntrancePair {
+	all := make([dynamic]LevelEntrancePair, allocator=allocator)
+
+	for level_id, &level in level_map {
+		if !level.can_be_generated {continue}
+
+		for &entrance in level.entrances {
+			if entrance.direction == direction {
+				append(&all, {&level, &entrance})
+			}
+		}
+	}
+	return all
+}
+
+clone_level :: proc(src: ^Level, allocator := context.allocator) -> Level {
+	if src == nil {
+		return {}
+	}
+
+	return Level {
+		id = strings.clone(src.id, allocator),
+		tiles = slice.clone(src.tiles, allocator),
+		exits = slice.clone(src.exits, allocator),
+		entrances = slice.clone(src.entrances, allocator),
+		entities = slice.clone(src.entities, allocator),
+		triggers = slice.clone(src.triggers, allocator),
+		spawns = slice.clone(src.spawns, allocator),
+	}
+}
+

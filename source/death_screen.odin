@@ -27,9 +27,9 @@ restart_run :: proc(game_state: ^GameState) {
 	game_state.controls = ControlsState {
 		selected_card_index = -1,
 	}
-	game_state.board = create_board("0")
+	create_board(game_state)
 
-	load_level_to_board("0", game_state, "0", false)
+	load_initial_level(game_state)
 	give_end_turn_cards(game_state, 10)
 
 	transition_to_scene(game_state, .GAMEPLAY)

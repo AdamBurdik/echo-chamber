@@ -33,6 +33,9 @@ SpecialTool :: enum {
 
 SPECIAL_TOOLS :: [4]SpecialTool{.Entrance, .Exit, .Trigger, .Spawn}
 
+// Value stored in next_level / entrance_id for generated exits
+GENERATED_ID :: "-1"
+
 TRIGGER_BUTTON_INDEX :: 2
 TRIGGER_MENU_WIDTH: f32 : 120
 TRIGGER_ROW_HEIGHT: f32 : 20
@@ -57,10 +60,14 @@ Prompt :: struct {
 	active:         bool,
 	kind:           PromptKind,
 	coord:          Coord,
-	fields:         [2]PromptField,
+	fields:         [3]PromptField,
 	count:          int,
 	current:        int,
 	with_direction: bool,
+	with_mode:      bool,
+	with_toggle:    bool,
+	toggle:         bool,
+	generated:      bool,
 	with_picker:    bool,
 	enemy_picks:    [EnemyType]bool,
 	deletable:      bool,
@@ -78,6 +85,7 @@ LevelBrowser :: struct {
 LevelEditorState :: struct {
 	working_directory:       string,
 	current_level:           string,
+	cannot_be_generated:     bool, // inverted so the default (zero value) is "can be generated"
 	levels:                  [dynamic]string,
 	browser:                 LevelBrowser,
 	is_placing_tiles:        bool,
@@ -96,6 +104,7 @@ LevelEditorState :: struct {
 	entrances:               map[Coord]LevelEntrance,
 	exits:                   map[Coord]LevelExit,
 	spawns:                  map[Coord]LevelSpawn,
+	special_direction:       CardinalDirection,
 	special_tool:            SpecialTool,
 	prompt:                  Prompt,
 
@@ -112,7 +121,7 @@ LevelEditorState :: struct {
 	trigger_menu_open:       bool,
 }
 
-load_level :: proc(state: ^LevelEditorState, path: string) -> bool {
+load_level_to_level_editor :: proc(state: ^LevelEditorState, path: string) -> bool {
 	data, ok := read_entire_file(path, context.temp_allocator)
 	if !ok {
 		log.errorf("Failed to read level file: %s", path)
@@ -127,6 +136,7 @@ load_level :: proc(state: ^LevelEditorState, path: string) -> bool {
 	}
 
 	clear_level(state)
+	state.cannot_be_generated = !level.can_be_generated
 
 	for tile in level.tiles {
 		state.tiles[tile.coord] = Tile{tile.type}
@@ -192,11 +202,12 @@ new_level :: proc(state: ^LevelEditorState) {
 	clear_level(state)
 	delete(state.current_level)
 	state.current_level = ""
+	state.cannot_be_generated = false
 	state.camera_offset = {}
 }
 
 open_level :: proc(state: ^LevelEditorState, id: string) {
-	if !load_level(state, level_path(state, id)) {
+	if !load_level_to_level_editor(state, level_path(state, id)) {
 		return
 	}
 	delete(state.current_level)
@@ -392,8 +403,14 @@ open_prompt :: proc(state: ^LevelEditorState, kind: PromptKind, coord := Coord{}
 	switch kind {
 	case .Entrance:
 		set_labels(p, "Entrance id")
+		p.with_direction = true
+		p.direction = state.special_direction
 	case .Exit:
-		set_labels(p, "Next level id", "Entrance id")
+		set_labels(p, "Exit id", "Next level id", "Entrance id")
+		p.with_direction = true
+		p.direction = state.special_direction
+		p.with_mode = true
+		p.generated = true
 	case .Enemy:
 		set_labels(p, "Health", "Max health")
 		p.with_direction = true
@@ -444,15 +461,26 @@ submit_prompt :: proc(state: ^LevelEditorState) {
 	switch p.kind {
 	case .Entrance:
 		state.entrances[p.coord] = LevelEntrance {
-			id    = strings.clone(field_text(&p.fields[0])),
-			coord = p.coord,
+			id        = strings.clone(field_text(&p.fields[0])),
+			coord     = p.coord,
+			direction = p.direction,
 		}
+		state.special_direction = p.direction
 	case .Exit:
-		state.exits[p.coord] = LevelExit {
-			coord       = p.coord,
-			next_level  = strings.clone(field_text(&p.fields[0])),
-			entrance_id = strings.clone(field_text(&p.fields[1])),
+		new_exit := LevelExit {
+			id        = strings.clone(field_text(&p.fields[0])),
+			coord     = p.coord,
+			direction = p.direction,
 		}
+		if p.generated {
+			new_exit.next_level = strings.clone(GENERATED_ID)
+			new_exit.entrance_id = strings.clone(GENERATED_ID)
+		} else {
+			new_exit.next_level = strings.clone(field_text(&p.fields[1]))
+			new_exit.entrance_id = strings.clone(field_text(&p.fields[2]))
+		}
+		state.exits[p.coord] = new_exit
+		state.special_direction = p.direction
 	case .Enemy:
 		max_health := parse_field(&p.fields[1])
 		state.entities[p.coord] = LevelEntity {
@@ -478,6 +506,7 @@ submit_prompt :: proc(state: ^LevelEditorState) {
 			}
 		}
 	case .Saving:
+		state.cannot_be_generated = !p.toggle
 		save_level(state, field_text(&p.fields[0]))
 	case .Triggers, .None:
 	}
@@ -501,13 +530,32 @@ delete_prompt_target :: proc(state: ^LevelEditorState) {
 	p.active = false
 }
 
+// Number of text fields currently shown (generated exits only have the id field)
+prompt_field_count :: proc(p: ^Prompt) -> int {
+	if p.with_mode && p.generated {
+		return 1
+	}
+	return p.count
+}
+
+// Y offset (relative to the box) where the content below the mode toggle starts
+prompt_top :: proc(p: ^Prompt) -> f32 {
+	return p.with_mode ? 28 : 6
+}
+
 prompt_box :: proc(p: ^Prompt) -> rl.Rectangle {
 	if p.kind == .Triggers {
 		height := 26 + f32(p.trigger_count) * TRIGGER_ROW_HEIGHT
 		return {VIRTUAL_WIDTH / 2 - 100, VIRTUAL_HEIGHT / 2 - height / 2, 200, height}
 	}
 
-	height := f32(p.count) * 26 + 10
+	height := f32(prompt_field_count(p)) * 26 + 10
+	if p.with_mode {
+		height += 22
+	}
+	if p.with_toggle {
+		height += 22
+	}
 	if p.with_direction {
 		height += 26
 	}
@@ -520,17 +568,29 @@ prompt_box :: proc(p: ^Prompt) -> rl.Rectangle {
 	return {VIRTUAL_WIDTH / 2 - 100, VIRTUAL_HEIGHT / 2 - height / 2, 200, height}
 }
 
+toggle_rect :: proc(p: ^Prompt) -> rl.Rectangle {
+	box := prompt_box(p)
+	y := box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 2
+	return {box.x + 6, y, box.width - 12, 16}
+}
+
+mode_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
+	box := prompt_box(p)
+	width := (box.width - 12 - 2) / 2
+	return {box.x + 6 + f32(i) * (width + 2), box.y + 6, width, 16}
+}
+
 direction_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	box := prompt_box(p)
 	n := len(CardinalDirection)
 	width := (box.width - 12 - f32(n - 1) * 2) / f32(n)
-	return {box.x + 6 + f32(i) * (width + 2), box.y + 6 + f32(p.count) * 26 + 12, width, 14}
+	return {box.x + 6 + f32(i) * (width + 2), box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 12, width, 14}
 }
 
 enemy_pick_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
 	box := prompt_box(p)
 	size := f32(TILE_SIZE)
-	return {box.x + 6 + f32(i) * (size + 3), box.y + 6 + f32(p.count) * 26 + 12, size, size}
+	return {box.x + 6 + f32(i) * (size + 3), box.y + prompt_top(p) + f32(prompt_field_count(p)) * 26 + 12, size, size}
 }
 
 trigger_row_rect :: proc(p: ^Prompt, i: int) -> rl.Rectangle {
@@ -576,6 +636,20 @@ update_prompt :: proc(state: ^LevelEditorState) {
 	if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 		mouse := rl.Vector2{get_mouse_x(), get_mouse_y()}
 
+		if p.with_mode {
+			for i in 0 ..< 2 {
+				if rl.CheckCollisionPointRec(mouse, mode_rect(p, i)) {
+					p.generated = i == 0
+					p.current = min(p.current, prompt_field_count(p) - 1)
+					field = &p.fields[p.current]
+				}
+			}
+		}
+
+		if p.with_toggle && rl.CheckCollisionPointRec(mouse, toggle_rect(p)) {
+			p.toggle = !p.toggle
+		}
+
 		if p.with_direction {
 			for i in 0 ..< len(CardinalDirection) {
 				if rl.CheckCollisionPointRec(mouse, direction_rect(p, i)) {
@@ -603,7 +677,7 @@ update_prompt :: proc(state: ^LevelEditorState) {
 		if ch == 0 {
 			break
 		}
-		if ch >= 32 && ch < 127 && field.len < len(field.buf) {
+		if prompt_field_count(p) > 0 && ch >= 32 && ch < 127 && field.len < len(field.buf) {
 			field.buf[field.len] = u8(ch)
 			field.len += 1
 		}
@@ -618,7 +692,7 @@ update_prompt :: proc(state: ^LevelEditorState) {
 
 	if rl.IsKeyPressed(rl.KeyboardKey.ENTER) {
 		p.current += 1
-		if p.current >= p.count {
+		if p.current >= prompt_field_count(p) {
 			submit_prompt(state)
 		}
 	}
@@ -659,10 +733,34 @@ prompt_ui :: proc(state: ^LevelEditorState) {
 		return
 	}
 
-	for i in 0 ..< p.count {
+	if p.with_mode {
+		modes := [2]cstring{"Generated", "Manual"}
+		for i in 0 ..< 2 {
+			rect := mode_rect(p, i)
+			name := modes[i]
+
+			rl.DrawRectangleRec(rect, rl.GRAY)
+			rl.DrawText(
+				name,
+				i32(rect.x + rect.width / 2) - rl.MeasureText(name, 8) / 2,
+				i32(rect.y) + 4,
+				8,
+				rl.WHITE,
+			)
+
+			if rl.CheckCollisionPointRec(mouse, rect) {
+				rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
+			}
+			if p.generated == (i == 0) {
+				rl.DrawRectangleLinesEx(rect, 1, rl.RED)
+			}
+		}
+	}
+
+	for i in 0 ..< prompt_field_count(p) {
 		field := &p.fields[i]
 		x := i32(box.x) + 6
-		y := i32(box.y) + 6 + i32(i) * 26
+		y := i32(box.y + prompt_top(p)) + i32(i) * 26
 
 		label := strings.clone_to_cstring(field.label, allocator = context.temp_allocator)
 		text := strings.clone_to_cstring(field_text(field), allocator = context.temp_allocator)
@@ -675,11 +773,28 @@ prompt_ui :: proc(state: ^LevelEditorState) {
 		}
 	}
 
+	if p.with_toggle {
+		rect := toggle_rect(p)
+		text := p.toggle ? cstring("Can be generated: ON") : cstring("Can be generated: OFF")
+
+		rl.DrawRectangleRec(rect, p.toggle ? rl.DARKGREEN : rl.GRAY)
+		rl.DrawText(
+			text,
+			i32(rect.x + rect.width / 2) - rl.MeasureText(text, 8) / 2,
+			i32(rect.y) + 4,
+			8,
+			rl.WHITE,
+		)
+		if rl.CheckCollisionPointRec(mouse, rect) {
+			rl.DrawRectangleLinesEx(rect, 1, rl.ORANGE)
+		}
+	}
+
 	if p.with_direction {
 		rl.DrawText(
 			"Direction",
 			i32(box.x) + 6,
-			i32(box.y) + 6 + i32(p.count) * 26,
+			i32(box.y + prompt_top(p)) + i32(prompt_field_count(p)) * 26,
 			10,
 			rl.LIGHTGRAY,
 		)
@@ -709,7 +824,7 @@ prompt_ui :: proc(state: ^LevelEditorState) {
 		rl.DrawText(
 			"Enemies",
 			i32(box.x) + 6,
-			i32(box.y) + 6 + i32(p.count) * 26,
+			i32(box.y + prompt_top(p)) + i32(prompt_field_count(p)) * 26,
 			10,
 			rl.LIGHTGRAY,
 		)
@@ -745,6 +860,8 @@ prompt_ui :: proc(state: ^LevelEditorState) {
 
 open_save_prompt :: proc(state: ^LevelEditorState) {
 	open_prompt(state, .Saving)
+	state.prompt.with_toggle = true
+	state.prompt.toggle = !state.cannot_be_generated
 	set_field(&state.prompt.fields[0], state.current_level)
 }
 
@@ -1110,7 +1227,9 @@ draw_level_editor :: proc(game_state: ^GameState) {
 		draw_special_tile(coord, state.camera_offset, entrance.id, rl.GREEN)
 	}
 	for coord, exit in state.exits {
-		draw_special_tile(coord, state.camera_offset, exit.next_level, rl.SKYBLUE)
+		target := exit.next_level == GENERATED_ID ? "Auto" : exit.next_level
+		label := fmt.tprintf("%s\n%s", exit.id, target)
+		draw_special_tile(coord, state.camera_offset, label, rl.SKYBLUE)
 	}
 	stacked := make(map[Coord]i32, allocator = context.temp_allocator)
 	for trigger in state.triggers {
@@ -1280,13 +1399,14 @@ save_level :: proc(state: ^LevelEditorState, id: string) {
 	}
 
 	level := Level {
-		id        = id,
-		tiles     = tiles,
-		exits     = map_values(state.exits),
-		entrances = map_values(state.entrances),
-		entities  = map_values(state.entities),
-		triggers  = state.triggers[:],
-		spawns    = map_values(state.spawns),
+		id               = id,
+		can_be_generated = !state.cannot_be_generated,
+		tiles            = tiles,
+		exits            = map_values(state.exits),
+		entrances        = map_values(state.entrances),
+		entities         = map_values(state.entities),
+		triggers         = state.triggers[:],
+		spawns           = map_values(state.spawns),
 	}
 
 	data, err := json.marshal(level, {pretty = true}, context.temp_allocator)

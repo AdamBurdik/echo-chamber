@@ -1,38 +1,11 @@
 {
 	"id": "0",
+	"can_be_generated": false,
 	"tiles": [
 		{
 			"coord": {
-				"x": 16,
-				"y": 8
-			},
-			"type": 0
-		},
-		{
-			"coord": {
-				"x": 14,
-				"y": 8
-			},
-			"type": 0
-		},
-		{
-			"coord": {
 				"x": 15,
-				"y": 9
-			},
-			"type": 0
-		},
-		{
-			"coord": {
-				"x": 14,
-				"y": 7
-			},
-			"type": 0
-		},
-		{
-			"coord": {
-				"x": 16,
-				"y": 9
+				"y": 8
 			},
 			"type": 0
 		},
@@ -45,14 +18,21 @@
 		},
 		{
 			"coord": {
-				"x": 14,
+				"x": 16,
+				"y": 8
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 16,
 				"y": 9
 			},
 			"type": 0
 		},
 		{
 			"coord": {
-				"x": 15,
+				"x": 16,
 				"y": 7
 			},
 			"type": 0
@@ -66,7 +46,14 @@
 		},
 		{
 			"coord": {
-				"x": 16,
+				"x": 14,
+				"y": 9
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 15,
 				"y": 7
 			},
 			"type": 0
@@ -80,7 +67,7 @@
 		},
 		{
 			"coord": {
-				"x": 15,
+				"x": 14,
 				"y": 8
 			},
 			"type": 0
@@ -91,17 +78,32 @@
 				"y": 8
 			},
 			"type": 0
+		},
+		{
+			"coord": {
+				"x": 14,
+				"y": 7
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 15,
+				"y": 9
+			},
+			"type": 0
 		}
 	],
 	"exits": [
 		{
-			"id": "",
+			"id": "1",
 			"coord": {
 				"x": 17,
 				"y": 8
 			},
-			"next_level": "1",
-			"entrance_id": "0"
+			"next_level": "-1",
+			"entrance_id": "-1",
+			"direction": 3
 		}
 	],
 	"entrances": [
@@ -110,14 +112,16 @@
 			"coord": {
 				"x": 14,
 				"y": 8
-			}
+			},
+			"direction": 1
 		},
 		{
 			"id": "1",
 			"coord": {
 				"x": 16,
 				"y": 8
-			}
+			},
+			"direction": 2
 		}
 	],
 	"entities": [

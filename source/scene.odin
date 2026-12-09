@@ -100,9 +100,9 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 				player.hop_y = 0.0
 				player.jump_t = 0.0
 				player.jump_start_offset = {0, 0}
-				load_level_to_board(
-					gameplay_state.level_transition_next_level,
+				spawn_level_to_board(
 					game_state,
+					gameplay_state.level_transition_next_level,
 					gameplay_state.level_transition_level_entrance,
 				)
 			}

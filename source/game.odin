@@ -69,13 +69,12 @@ init :: proc(
 	}
 
 	// Initialize systems and other stuff
-	game_state.board = create_board("0")
 	game_state.queue = Queue{}
 
 	game_state.player = create_player()
 	game_state.controls = {
-		selected_card_index = -1,
-		market_element_index = -1,		
+		selected_card_index  = -1,
+		market_element_index = -1,
 		traits_element_index = -1,
 	}
 
@@ -95,7 +94,8 @@ init :: proc(
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
 	load_assets()
 
-	load_level_to_board("0", &game_state, "0")
+	create_board(&game_state)
+
 	give_end_turn_cards(&game_state, 10)
 }
 
@@ -194,7 +194,25 @@ update :: proc() {
 				30,
 				rl.GREEN,
 			)
-			rl.DrawFPS(10, 50)
+			rl.DrawText(
+				strings.clone_to_cstring(
+					fmt.tprintf("Level id: %s", game_state.board.current_level_id),
+				),
+				10,
+				40,
+				30,
+				rl.GREEN,
+			)
+			rl.DrawText(
+				strings.clone_to_cstring(
+					fmt.tprintf("Cached levels: %d", len(game_state.board.cached_levels)),
+				),
+				10,
+				70,
+				30,
+				rl.GREEN,
+			)
+			rl.DrawFPS(10, 100)
 		}
 	}
 
