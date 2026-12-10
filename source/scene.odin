@@ -61,7 +61,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 }
 
 transition_to_scene :: proc(game_state: ^GameState, scene: Scene) {
-	if game_state.scene == scene {
+	if game_state.scene == scene || game_state.is_transitioning{
 		return
 	}
 	game_state.is_transitioning = true
