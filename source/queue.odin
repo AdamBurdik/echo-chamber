@@ -371,7 +371,7 @@ draw_queue :: proc(game_state: ^GameState) {
 	}
 
 	// Draw block for stack queue
-	blocked_amount := calculate_stock_block_amount(game_state)
+	blocked_amount := calculate_stack_block_amount(game_state)
 	if blocked_amount > 0 {
 		rl.DrawTextureEx(
 			blocked_overlay,
@@ -646,7 +646,7 @@ stack_slot_y :: proc(selected_count: int, k: int) -> f32 {
 	return y - f32(k * (CARD_HEIGHT + ACTION_QUEUE_GAP))
 }
 
-calculate_stock_block_amount :: proc(game_state: ^GameState) -> i32 {
+calculate_stack_block_amount :: proc(game_state: ^GameState) -> i32 {
 	amount: i32 = 0
 
 	for card in game_state.queue.echo {
@@ -661,5 +661,5 @@ calculate_stock_block_amount :: proc(game_state: ^GameState) -> i32 {
 }
 
 get_stack_capacity :: proc(game_state: ^GameState) -> i32 {
-	return STACK_QUEUE_CAPACITY - calculate_stock_block_amount(game_state)
+	return STACK_QUEUE_CAPACITY - calculate_stack_block_amount(game_state)
 }
