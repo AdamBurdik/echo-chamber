@@ -60,6 +60,7 @@ give_random_curse :: proc(game_state: ^GameState) {
 	all := get_all_possible_curses(game_state)
 	if len(all) < 1 {
 		log.errorf("No curse can be cast right now")
+		// TODO: Do something different, like damage player or something more fun
 		return
 	}
 
