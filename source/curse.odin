@@ -3,9 +3,11 @@
 package game
 
 import random "core:math/rand"
+import "base:runtime"
+import "core:log"
 
 Curse :: enum {
-	RUST, // Shrinsk stack capacity by 1
+	RUST, // Shrinks stack capacity by 1
 }
 
 CurseTarget :: enum {
@@ -26,10 +28,42 @@ get_curse_info :: proc(curse: Curse) -> CurseInfo {
 	return CURSE_INFO[curse]
 }
 
-give_random_curse :: proc(game_state: ^GameState) {
-	random_index := random.int_range(0, len(Curse))
-	curse := Curse(random_index)
+can_cast_curse :: proc(game_state: ^GameState, curse: Curse) -> bool {
+	#partial switch curse {
+	case .RUST:
+		stack_capacity := get_stack_capacity(game_state)
+		stack_size := i32(len(game_state.queue.stack))
+		if stack_size + 1 >= stack_capacity {
+			return false
+		}
+		return true
+	}
 
+	return false
+}
+
+// Returns all curses that can be cast right now.
+get_all_possible_curses :: proc(game_state: ^GameState, allocator: runtime.Allocator = context.temp_allocator) -> [dynamic]Curse {
+	all := make([dynamic]Curse)
+
+	for curse in Curse {
+		if can_cast_curse(game_state, curse) {
+			append(&all, curse)
+		}
+	}
+
+	return all
+}
+
+give_random_curse :: proc(game_state: ^GameState) {
+	// TODO: Make better picking algorithm. Random is nice but curses can repeat a lot
+	all := get_all_possible_curses(game_state)
+	if len(all) < 1 {
+		log.errorf("No curse can be cast right now")
+		return
+	}
+
+	curse := random.choice(all[:])
 	curse_info := get_curse_info(curse)
 
 	card := Card {
