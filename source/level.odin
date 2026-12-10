@@ -322,6 +322,15 @@ spawn_level_to_board :: proc(game_state: ^GameState, level_id: string, entrance_
 			exit.entrance_id = next_entrance_id
 		}
 	}
+
+	// Give XP and echo shards when entering new level
+	// Does not include initial level with id "0"
+	if !cached.is_explored && level_id != "0" {
+		cached.is_explored = true
+		
+		give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
+		give_xp(game_state, XP_ON_LEVEL_DISCOVERY)
+	}
 }
 
 transition_to_level :: proc(game_state: ^GameState, next_level: string, entrance_id: string) {

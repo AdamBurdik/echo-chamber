@@ -5,6 +5,7 @@ import "core:log"
 
 ECHO_SHARDS_ON_LEVEL_DISCOVERY :: 4
 ECHO_SHARDS_ON_KILL :: 8
+XP_ON_LEVEL_DISCOVERY :: 15
 
 GameProgress :: struct {
 	echo_shards: i32,

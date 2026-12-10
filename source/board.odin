@@ -29,13 +29,14 @@ Tile :: struct {
 }
 
 CachedLevel :: struct {
-	tiles:     map[Coord]Tile,
-	enemies:   [dynamic]Enemy,
-	exits:     map[Coord]CachedLevelExit,
-	entrances: map[Coord]LevelEntrance,
-	triggers:  []LevelTrigger,
-	spawns:    map[Coord]LevelSpawn,
-	traps:     map[Coord]LevelTrap,
+	tiles:       map[Coord]Tile,
+	enemies:     [dynamic]Enemy,
+	exits:       map[Coord]CachedLevelExit,
+	entrances:   map[Coord]LevelEntrance,
+	triggers:    []LevelTrigger,
+	spawns:      map[Coord]LevelSpawn,
+	traps:       map[Coord]LevelTrap,
+	is_explored: bool,
 }
 
 CachedLevelExit :: struct {

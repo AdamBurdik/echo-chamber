@@ -55,9 +55,9 @@ create_player :: proc() -> Player {
 		direction = .DOWN,
 		max_health = 100,
 		health = 100,
-		experience = 7563,
-		required_xp = 10000,
-		xp_level = 4,
+		experience = 0,
+		required_xp = 100,
+		xp_level = 0,
 		level_multiplier = 1,
 	}
 }
