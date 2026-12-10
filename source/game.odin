@@ -29,6 +29,7 @@ GameState :: struct {
 	level_editor_state:    LevelEditorState,
 	market_state:          MarketState,
 	trait_selection_state: TraitSelectionState,
+	main_menu_state:       MainMenuState,
 	board:                 Board,
 	queue:                 Queue,
 	player:                Player,
@@ -79,8 +80,8 @@ init :: proc(
 		}
 	} else {
 		// TODO: Switch to main menu first, and dont start run right away
-		switch_scene(&game_state, .GAMEPLAY)
-		start_run(&game_state)
+		switch_scene(&game_state, .MAIN_MENU)
+		// start_run(&game_state)
 	}
 }
 
@@ -108,7 +109,7 @@ update :: proc() {
 
 	switch game_state.scene {
 	case .MAIN_MENU:
-
+		update_main_menu(dt, &game_state)
 	case .GAMEPLAY:
 		update_gameplay_scene(dt, &game_state)
 	case .DEATH_SCREEN:
@@ -127,7 +128,7 @@ update :: proc() {
 		rl.ClearBackground(COLOR_VOID)
 		switch game_state.scene {
 		case .MAIN_MENU:
-
+			draw_main_menu(&game_state)
 		case .GAMEPLAY:
 			draw_gameplay_scene(&game_state)
 		case .DEATH_SCREEN:
