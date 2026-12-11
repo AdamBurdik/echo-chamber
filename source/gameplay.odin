@@ -153,8 +153,7 @@ start_run :: proc(game_state: ^GameState) {
 	load_initial_level(game_state)
 	give_end_turn_cards(game_state, 10)
 
-	game_state.gameplay_state.threat_budget = calculate_initial_threat_level(game_state)
-
+	
 	transition_to_scene(game_state, .GAMEPLAY)
 }
 

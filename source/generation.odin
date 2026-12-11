@@ -21,6 +21,8 @@ generate_connected_level :: proc(
 	level_id: string,
 	entrance_id: string,
 ) {
+	log.debugf("Generating next level for '%s'", previous_level_id)
+
 	// List of all possible levels
 	all := find_all_levels_with_entrance(game_state, entrance_direction)
 	if len(all) < 1 {
@@ -35,17 +37,22 @@ generate_connected_level :: proc(
 	level := pair.level
 	entrance := pair.entrance
 
+	
 	new_level_id := generate_level_id(level.id)
 	game_state.board.cached_levels[new_level_id] = cache_level(level)
 	cached_level := &game_state.board.cached_levels[new_level_id]
-
+	
+	log.debugf("Next level will be from template %s with id %s", level.id, new_level_id)
 	// Populate enemy spawns
 	spawn_amount := i32(len(cached_level.spawns))
 	remaining_threat_budget := game_state.gameplay_state.threat_budget
 
+	log.debugf("Initial threat budget: %d", remaining_threat_budget)
+	log.debugf("Spawn count in level %s: %d", new_level_id, len(cached_level.spawns))
+
 	i: i32 = -1
 	for coord, &spawn in cached_level.spawns {
-		i = +1
+		i += 1
 
 		spawns_left := spawn_amount - i
 
@@ -95,7 +102,7 @@ generate_connected_level :: proc(
 
 		remaining_threat_budget -= ENEMY_DEFINITIONS[chosen].threat_cost
 		spawn_enemy_at(game_state, chosen, cached_level, new_level_id, &spawn)
-		log.debugf("Enemy %v spawned at %v", chosen, spawn.coord)
+		log.debugf("Spawn %v: chose %v (cost: %d, budget left: %d)", coord, chosen, ENEMY_DEFINITIONS[chosen].threat_cost, remaining_threat_budget)
 	}
 
 	// Find exit that should go back to the previous level

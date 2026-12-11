@@ -31,7 +31,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 	case .GAMEPLAY:
 		game_state.gameplay_state = {
 			moved_card_index = -1,
-
+			threat_budget = calculate_initial_threat_level(game_state),
 		}
 	case .DEATH_SCREEN:
 	case .LEVEL_EDITOR:
