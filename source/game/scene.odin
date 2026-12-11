@@ -8,14 +8,12 @@ Scene :: enum {
 	MAIN_MENU,
 	GAMEPLAY,
 	DEATH_SCREEN,
-	LEVEL_EDITOR,
 	MARKET,
 	TRAIT_SELECTION,
 }
 
 SceneState :: union {
 	GameplayState,
-	LevelEditorState,
 	MarketState,
 	TraitSelectionState,
 	MainMenuState,
@@ -34,11 +32,6 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 			threat_budget = calculate_initial_threat_level(game_state),
 		}
 	case .DEATH_SCREEN:
-	case .LEVEL_EDITOR:
-		game_state.level_editor_state = {
-			hovering_tile_selection = -1,
-			selected_tile           = -1,
-		}
 	case .MARKET:
 		game_state.market_state = {
 			hovering_purchase_button = -1,

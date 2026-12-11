@@ -9,7 +9,7 @@ import "core:strings"
 
 TRANSITION_DURATION :: 0.5
 
-ASSETS_LEVELS := #load_directory("../assets/levels")
+ASSETS_LEVELS := #load_directory("../../assets/levels")
 
 level_map: map[string]Level
 

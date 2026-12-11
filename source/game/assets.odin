@@ -8,22 +8,22 @@ import rl "vendor:raylib"
 
 Load_Directory_File :: runtime.Load_Directory_File
 
-ASSETS_ROOT: []Load_Directory_File = #load_directory("../assets")
-ASSETS_TILES := #load_directory("../assets/tiles")
-ASSETS_IDLE_PLAYER := #load_directory("../assets/player/idle")
-ASSETS_FONTS := #load_directory("../assets/fonts")
-ASSETS_ICONS := #load_directory("../assets/icons")
+ASSETS_ROOT: []Load_Directory_File = #load_directory("../../assets")
+ASSETS_TILES := #load_directory("../../assets/tiles")
+ASSETS_IDLE_PLAYER := #load_directory("../../assets/player/idle")
+ASSETS_FONTS := #load_directory("../../assets/fonts")
+ASSETS_ICONS := #load_directory("../../assets/icons")
 
-ASSETS_IDLE_GOBLIN := #load_directory("../assets/goblin/idle")
-ASSETS_IDLE_CULTIST := #load_directory("../assets/cultist/idle")
-ASSETS_SUMMON_CULTIST := #load_directory("../assets/cultist/summon")
-ASSETS_FULL_IDLE_SLIME := #load_directory("../assets/slime/full/idle")
-ASSETS_HALF_IDLE_SLIME := #load_directory("../assets/slime/full/idle")
-ASSETS_QUARTER_IDLE_SLIME := #load_directory("../assets/slime/full/idle")
-ASSETS_EFFECTS_SLASH := #load_directory("../assets/effects/slash")
-ASSETS_EFFECTS_SUMMONING_CIRCLE := #load_directory("../assets/effects/summoning_circle")
-ASSETS_TRAPS := #load_directory("../assets/traps")
-ASSETS_UI := #load_directory("../assets/ui")
+ASSETS_IDLE_GOBLIN := #load_directory("../../assets/goblin/idle")
+ASSETS_IDLE_CULTIST := #load_directory("../../assets/cultist/idle")
+ASSETS_SUMMON_CULTIST := #load_directory("../../assets/cultist/summon")
+ASSETS_FULL_IDLE_SLIME := #load_directory("../../assets/slime/full/idle")
+ASSETS_HALF_IDLE_SLIME := #load_directory("../../assets/slime/full/idle")
+ASSETS_QUARTER_IDLE_SLIME := #load_directory("../../assets/slime/full/idle")
+ASSETS_EFFECTS_SLASH := #load_directory("../../assets/effects/slash")
+ASSETS_EFFECTS_SUMMONING_CIRCLE := #load_directory("../../assets/effects/summoning_circle")
+ASSETS_TRAPS := #load_directory("../../assets/traps")
+ASSETS_UI := #load_directory("../../assets/ui")
 
 // Color pallete
 COLOR_VOID :: rl.Color{13, 12, 21, 255}

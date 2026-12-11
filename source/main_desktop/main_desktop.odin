@@ -3,7 +3,7 @@ package main_desktop
 import "core:log"
 import "core:os"
 import "core:path/filepath"
-import game ".."
+import game "../game"
 
 main :: proc() {
 	// Set working dir to dir of executable.
@@ -39,7 +39,7 @@ main :: proc() {
 	log.infof("Level: %s", level_to_edit)
 	log.infof("Editor working dir: %s", level_working_dir)
 
-	game.init(level_editor, level_to_edit, level_working_dir)
+	game.init()
 	
 	for game.should_run() {
 		game.update()
