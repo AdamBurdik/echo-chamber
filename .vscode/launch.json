@@ -5,7 +5,8 @@
             "name": "Debug Echo Chamber",
             "type": "lldb",
             "request": "launch",
-            "program": "${workspaceFolder}/build/desktop/echo_chamber", 
+            "program": "${workspaceFolder}/build/desktop/echo_chamber",
+            "args": ["--editor-working-dir", "./levels", "--level-editor"],
             "cwd": "${workspaceFolder}",
             "stopOnEntry": false,
             "preLaunchTask": "build game"

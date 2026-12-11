@@ -1,9 +1,10 @@
 package main_desktop
 
+import game "../game"
+import level_editor "../level_editor"
 import "core:log"
 import "core:os"
 import "core:path/filepath"
-import game "../game"
 
 main :: proc() {
 	// Set working dir to dir of executable.
@@ -12,9 +13,8 @@ main :: proc() {
 	os.set_working_directory(exe_dir)
 
 	context.logger = log.create_console_logger()
-	
-	level_editor := false
-	level_to_edit := ""
+
+	to_level_editor := false
 	level_working_dir := ""
 
 	if len(os.args) > 1 {
@@ -22,28 +22,25 @@ main :: proc() {
 			arg := os.args[i]
 
 			if arg == "--level-editor" {
-				level_editor = true
-			} else if arg == "--edit-level" {
-				level_to_edit = os.args[i + 1]
-				level_editor = true
-				i += 1
+				to_level_editor = true
 			} else if arg == "--editor-working-dir" {
 				level_working_dir = os.args[i + 1]
-				level_editor = true
 				i += 1
 			}
 		}
 	}
 
-	log.infof("Editor: %v", level_editor)
-	log.infof("Level: %s", level_to_edit)
-	log.infof("Editor working dir: %s", level_working_dir)
+	if to_level_editor {
+		level_editor.init(level_working_dir)
+		level_editor.run()
+		level_editor.shutdown()
+	} else {
+		game.init()
 
-	game.init()
-	
-	for game.should_run() {
-		game.update()
+		for game.should_run() {
+			game.update()
+		}
+
+		game.shutdown()
 	}
-
-	game.shutdown()
 }
