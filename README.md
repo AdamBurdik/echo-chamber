@@ -12,7 +12,7 @@ You can find the original code at [AdamBurdik/echo-chamber-haven](https://github
 
 ## User Guide
 
-If you dont care about the technical stuff, see [user-guide.md](./user-guide.md)
+If you dont care about the technical stuff, check out [user-guide.md](./user-guide.md)
 
 ---
 
@@ -20,12 +20,7 @@ If you dont care about the technical stuff, see [user-guide.md](./user-guide.md)
 
 **raylib + raygui** - https://www.raylib.com
 
-Im using raylib and raygui as submodules, cause compiling had some issues on my machine. 
-
-**orui** https://github.com/andzdroid/orui
-
-Nice library for annoying UI stuff
-
+Im using raylib submodule, cause compiling had some issues on my machine. 
 
 ## How to build
 
