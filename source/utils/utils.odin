@@ -1,6 +1,6 @@
 // Wraps os.read_entire_file and os.write_entire_file, but they also work with emscripten.
 
-package game
+package utils
 
 import random "core:math/rand"
 import rl "vendor:raylib"

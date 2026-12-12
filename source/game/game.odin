@@ -26,7 +26,6 @@ game_state: GameState
 GameState :: struct {
 	scene:                 Scene,
 	gameplay_state:        GameplayState,
-	level_editor_state:    LevelEditorState,
 	market_state:          MarketState,
 	trait_selection_state: TraitSelectionState,
 	main_menu_state:       MainMenuState,
@@ -48,11 +47,7 @@ GameState :: struct {
 	controls:              ControlsState,
 }
 
-init :: proc(
-	level_editor_mode: bool = false,
-	level_to_edit: string = "",
-	editor_working_dir: string = "",
-) {
+init :: proc() {
 	init_assets()
 	load_level_data()
 
@@ -72,17 +67,7 @@ init :: proc(
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
 	load_assets()
 
-	if level_editor_mode {
-		switch_scene(&game_state, .LEVEL_EDITOR)
-		game_state.level_editor_state.working_directory = editor_working_dir
-		if len(level_to_edit) > 0 {
-			open_level(&game_state.level_editor_state, level_to_edit)
-		}
-	} else {
-		// TODO: Switch to main menu first, and dont start run right away
-		switch_scene(&game_state, .MAIN_MENU)
-		// start_run(&game_state)
-	}
+	switch_scene(&game_state, .MAIN_MENU)
 }
 
 update :: proc() {
@@ -114,8 +99,6 @@ update :: proc() {
 		update_gameplay_scene(dt, &game_state)
 	case .DEATH_SCREEN:
 		update_death_screen(&game_state)
-	case .LEVEL_EDITOR:
-		update_level_editor(&game_state.level_editor_state)
 	case .MARKET:
 		update_market(dt, &game_state)
 	case .TRAIT_SELECTION:
@@ -133,8 +116,6 @@ update :: proc() {
 			draw_gameplay_scene(&game_state)
 		case .DEATH_SCREEN:
 			draw_death_screen()
-		case .LEVEL_EDITOR:
-			draw_level_editor(&game_state)
 		case .MARKET:
 			draw_market(&game_state)
 		case .TRAIT_SELECTION:

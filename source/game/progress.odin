@@ -2,6 +2,7 @@ package game
 
 import "core:encoding/json"
 import "core:log"
+import utils "../utils"
 
 ECHO_SHARDS_ON_LEVEL_DISCOVERY :: 4
 ECHO_SHARDS_ON_KILL :: 8
@@ -13,7 +14,7 @@ GameProgress :: struct {
 }
 
 load_game_progress :: proc(game_state: ^GameState) -> GameProgress {
-	success, data := read_persistent_file("echo_chamber_datasave_v1", context.temp_allocator)
+	success, data := utils.read_persistent_file("echo_chamber_datasave_v1", context.temp_allocator)
 	if !success {
 		log.info("No game progress file, creating new one")
 		return {}
@@ -35,7 +36,7 @@ save_game_progress :: proc(game_state: ^GameState) {
 		log.panicf("Failed to marshal level: %v", err)
 	}
 
-	if !write_persistent_file("echo_chamber_datasave_v1", data) {
+	if !utils.write_persistent_file("echo_chamber_datasave_v1", data) {
 		log.panicf("Failed to save game progress")
 	}
 	log.info("Game progress saved")

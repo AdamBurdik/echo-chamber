@@ -9,7 +9,7 @@ import "core:strings"
 
 TRANSITION_DURATION :: 0.5
 
-ASSETS_LEVELS := #load_directory("../assets/levels")
+ASSETS_LEVELS := #load_directory("../../assets/levels")
 
 level_map: map[string]Level
 
@@ -17,6 +17,7 @@ Level :: struct {
 	id:               string,
 	can_be_generated: bool,
 	tiles:            []LevelTile,
+	walls:            []LevelWall,
 	exits:            []LevelExit,
 	entrances:        []LevelEntrance,
 	entities:         []LevelEntity,
@@ -25,6 +26,11 @@ Level :: struct {
 }
 
 LevelTile :: struct {
+	coord: Coord,
+	type:  i32,
+}
+
+LevelWall :: struct {
 	coord: Coord,
 	type:  i32,
 }
@@ -62,9 +68,7 @@ LevelTrigger :: struct {
 }
 
 LevelSpawn :: struct {
-	coord:         Coord,
-	possibilities: []EnemyType,
-	chance:        f32,
+	coord: Coord,
 }
 
 TrapType :: enum {
@@ -86,7 +90,14 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 	tiles: map[Coord]Tile
 	for tile in level.tiles {
 		tiles[tile.coord] = Tile {
-			tile_id = tile.type,
+			type = tile.type,
+		}
+	}
+
+	walls: map[Coord]LevelWall
+	for wall in level.walls {
+		walls[wall.coord] = LevelWall{
+			type = wall.type,
 		}
 	}
 
@@ -128,6 +139,7 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 
 	return CachedLevel {
 		tiles = tiles,
+		walls = walls,
 		enemies = enemies,
 		exits = exits,
 		entrances = entrances,
@@ -191,28 +203,6 @@ load_initial_level :: proc(game_state: ^GameState) {
 
 	// 	cached_level.tiles[coord] = Tile{level_tile.type}
 	// }
-
-	log.info("Spawning entities in spawns")
-	for spawn in level.spawns {
-		log.infof("Attempt to spawn enemy")
-		chance_pct := i32(spawn.chance * 100)
-
-		if chance_pct >= random.int32_range(0, 100) {
-			random_index := random.int_range(0, len(spawn.possibilities))
-			enemy_type := spawn.possibilities[random_index]
-			log.infof("Actually spawningd enemy")
-			append(
-				&cached_level.enemies,
-				Enemy {
-					coord      = spawn.coord,
-					type       = enemy_type,
-					health     = 100, // TODO: define health, max_health and direction
-					max_health = 100,
-					direction  = .DOWN,
-				},
-			)
-		}
-	}
 }
 
 generate_level_exits :: proc(game_state: ^GameState, level_id: string) {
@@ -327,7 +317,7 @@ spawn_level_to_board :: proc(game_state: ^GameState, level_id: string, entrance_
 	// Does not include initial level with id "0"
 	if !cached.is_explored && level_id != "0" {
 		cached.is_explored = true
-		
+
 		give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
 		give_xp(game_state, XP_ON_LEVEL_DISCOVERY)
 	}
@@ -407,4 +397,38 @@ clone_level :: proc(src: ^Level, allocator := context.allocator) -> Level {
 		triggers = slice.clone(src.triggers, allocator),
 		spawns = slice.clone(src.spawns, allocator),
 	}
+}
+
+delete_level :: proc(level: ^Level, allocator := context.allocator) {
+	if level == nil do return
+
+	delete(level.id, allocator)
+	delete(level.tiles, allocator)
+	delete(level.walls, allocator)
+
+	for exit in level.exits {
+		delete(exit.id, allocator)
+		delete(exit.next_level, allocator)
+		delete(exit.entrance_id, allocator)
+	}
+	delete(level.exits, allocator)
+
+	for entrance in level.entrances {
+		delete(entrance.id, allocator)
+	}
+	delete(level.entrances, allocator)
+
+	delete(level.entities, allocator)
+	delete(level.triggers, allocator)
+	delete(level.spawns, allocator)
+}
+
+delete_level_exit :: proc(exit: ^LevelExit, allocator := context.allocator) {
+	delete(exit.id, allocator)
+	delete(exit.next_level, allocator)
+	delete(exit.entrance_id, allocator)
+}
+
+delete_level_entrance :: proc(entrance: ^LevelEntrance, allocator := context.allocator) {
+	delete(entrance.id, allocator)
 }

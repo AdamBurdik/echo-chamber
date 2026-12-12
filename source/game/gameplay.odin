@@ -85,24 +85,6 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 			jump_player(game_state, CardinalDirection.RIGHT, 1)
 			tick_enemies(game_state)
 		}
-
-		// TODO: remove
-		if rl.IsKeyReleased(rl.KeyboardKey.F3) {
-			switch_scene(game_state, .LEVEL_EDITOR)
-		}
-		if rl.IsKeyReleased(rl.KeyboardKey.F6) {
-			// append(
-			// 	&game_state.queue.echo,
-			// 	Card {
-			// 		icon = .CURSE,
-			// 		lines = {"RUST CURSE"},
-			// 		is_curse = true,
-			// 		curse = .RUST,
-			// 		curse_target = .ECHO,
-			// 		echo_cooldown = 5,
-			// 	},
-			// )
-		}
 	}
 }
 
