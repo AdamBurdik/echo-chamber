@@ -28,6 +28,7 @@ deselect_all_shit :: proc(state: ^LevelEditorState) {
 	state.placing_tile_id = -1
 	state.placing_wall_id = -1
 	state.is_placing_entrance = false
+	state.is_placing_spawn = false
 }
 
 draw_tiles :: proc(state: ^LevelEditorState) {
@@ -45,7 +46,7 @@ draw_tiles :: proc(state: ^LevelEditorState) {
 		}
 
 		if rl.CheckCollisionPointRec(rl.GetMousePosition(), rec) {
-			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, rl.ORANGE)
+			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, game.COLOR_PEACH)
 
 			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 				deselect_all_shit(state)
@@ -100,7 +101,7 @@ draw_walls :: proc(state: ^LevelEditorState) {
 		}
 
 		if rl.CheckCollisionPointRec(rl.GetMousePosition(), rec) {
-			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, rl.ORANGE)
+			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, game.COLOR_PEACH)
 
 			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 				deselect_all_shit(state)
@@ -119,7 +120,7 @@ draw_walls :: proc(state: ^LevelEditorState) {
 active: i32
 secret_view_active: bool
 
-draw_entrance_exit :: proc(state: ^LevelEditorState) {
+draw_buttons :: proc(state: ^LevelEditorState) {
 	x: f32 = SIDE_PANEL_MARGIN
 	y: f32 =
 		SIDE_PANEL_MARGIN +
@@ -148,13 +149,36 @@ draw_entrance_exit :: proc(state: ^LevelEditorState) {
 		deselect_all_shit(state)
 		state.is_placing_entrance = !previous
 	}
+
+	if state.is_placing_spawn {
+		rl.DrawRectangleRec(
+			{
+				x - SELECTED_OUTLINE_THICHKNESS + 220,
+				y - SELECTED_OUTLINE_THICHKNESS,
+				200 + SELECTED_OUTLINE_THICHKNESS * 2,
+				70 + SELECTED_OUTLINE_THICHKNESS * 2,
+			},
+			rl.RED,
+		)
+	}
+
+	if rl.GuiButton({x + 220, y, 200, 70}, "Spawn") {
+		previous := state.is_placing_spawn
+		deselect_all_shit(state)
+		state.is_placing_spawn = !previous
+	}
+
+	if rl.GuiButton({x, y + 90, 200, 70}, "Levels") {
+		deselect_all_shit(state)
+		show_levels_modal(state)
+	}
 }
 
 draw_side_panel :: proc(state: ^LevelEditorState) {
-	rl.DrawRectangleRec({0, 0, SIDE_PANEL_WIDTH, f32(rl.GetScreenHeight())}, rl.GRAY)
+	rl.DrawRectangleRec({0, 0, SIDE_PANEL_WIDTH, f32(rl.GetScreenHeight())}, game.COLOR_VOID)
 	draw_tiles(state)
 	draw_walls(state)
-	draw_entrance_exit(state)
+	draw_buttons(state)
 
 	// result := rl.GuiTextInputBox(
 	// 	{100, 100, 200, 200},

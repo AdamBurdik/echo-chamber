@@ -9,10 +9,12 @@ LevelEditorState :: struct {
 	placing_tile_id:        i32,
 	placing_wall_id:        i32,
 	is_placing_entrance:    bool,
+	is_placing_spawn:       bool,
 	tiles:                  map[game.Coord]game.Tile,
 	walls:                  map[game.Coord]game.Wall,
 	entrances:              map[game.Coord]game.LevelEntrance,
 	exits:                  map[game.Coord]game.LevelExit,
+	spawns:                 map[game.Coord]game.LevelSpawn,
 	camera_offset:          rl.Vector2,
 	is_moving_camera:       bool,
 	moving_mouse_pos:       rl.Vector2,
@@ -21,14 +23,23 @@ LevelEditorState :: struct {
 	zoom_level:             f32,
 	modal:                  ModalType,
 	tile_pos:               game.Coord,
+	levels:                 [dynamic]string,
+	working_dir:            string,
+	current_level_id:       string,
+	text_buf:               [64]byte,
+	edit_mode:              bool,
+	submitted_text:         string,
+	can_level_be_generated: bool,
 }
 
 state: LevelEditorState = {
-	is_running      = true,
-	placing_tile_id = -1,
-	placing_wall_id = -1,
-	zoom_level      = 1,
-	modal           = .None,
+	is_running       = true,
+	placing_tile_id  = -1,
+	placing_wall_id  = -1,
+	zoom_level       = 1,
+	modal            = .None,
+	current_level_id = "",
+	submitted_text   = "",
 }
 
 color_to_style :: proc(c: rl.Color) -> i32 {
@@ -174,8 +185,10 @@ apply_ui_theme :: proc() {
 }
 
 init :: proc(working_directory: string) {
+	state.working_dir = working_directory
 	rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
 	rl.InitWindow(1920, 1080, "Echo Chamber - Level Editor")
+	rl.SetExitKey(.KEY_NULL)
 	apply_ui_theme()
 
 	game.init_assets()

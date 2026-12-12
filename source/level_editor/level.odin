@@ -63,14 +63,14 @@ draw_level :: proc(state: ^LevelEditorState) {
 		x := f32(coord.x * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.x
 		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
 
-		game.draw_tile_texture(tile.tile_id, {x, y}, TILE_SCALE * state.zoom_level)
+		game.draw_tile_texture(tile.type, {x, y}, TILE_SCALE * state.zoom_level)
 	}
 
 	for coord, wall in state.walls {
 		x := f32(coord.x * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.x
 		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
 
-		game.draw_wall_texture(wall.wall_id, {x, y}, TILE_SCALE * state.zoom_level)
+		game.draw_wall_texture(wall.type, {x, y}, TILE_SCALE * state.zoom_level)
 	}
 
 	for coord, entrance in state.entrances {
@@ -78,7 +78,10 @@ draw_level :: proc(state: ^LevelEditorState) {
 		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
 
 		draw_centered_arrow(
-			{x + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2, y + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2},
+			{
+				x + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2,
+				y + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2,
+			},
 			entrance.direction,
 			color = rl.GREEN,
 			thickness = 4 * state.zoom_level,
@@ -90,10 +93,32 @@ draw_level :: proc(state: ^LevelEditorState) {
 		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
 
 		draw_centered_arrow(
-			{x + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2, y + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2},
+			{
+				x + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2,
+				y + (TILE_SIZE * TILE_SCALE * state.zoom_level) / 2,
+			},
 			exit.direction,
 			color = rl.RED,
 			thickness = 4 * state.zoom_level,
+		)
+	}
+
+	for coord, spawn in state.spawns {
+		x := f32(coord.x * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.x
+		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
+
+		rl.DrawRectangleRec(
+			{
+				x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level,
+			},
+			{255, 255, 0, 50},
+		)
+		rl.DrawRectangleLinesEx(
+			{
+				x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level,
+			},
+			SELECTED_OUTLINE_THICHKNESS,
+			{255, 255, 0, 100},
 		)
 	}
 }
@@ -158,6 +183,14 @@ update_level :: proc(state: ^LevelEditorState) {
 			delete_key(&state.exits, {grid_x, grid_y})
 		}
 	}
+	if state.is_placing_spawn {
+		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
+			state.spawns[{grid_x, grid_y}] = game.LevelSpawn{coord = {grid_x, grid_y}}
+		} else if rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
+			delete_key(&state.spawns, {grid_x, grid_y})
+		}
+	}
+
 
 	state.zoom_level += rl.GetMouseWheelMove() * 0.05
 	if state.zoom_level < MIN_ZOOM_LEVEL {
@@ -165,5 +198,4 @@ update_level :: proc(state: ^LevelEditorState) {
 	} else if state.zoom_level > MAX_ZOOM_LEVEL {
 		state.zoom_level = MAX_ZOOM_LEVEL
 	}
-	log.infof("zoom level %f", state.zoom_level)
 }

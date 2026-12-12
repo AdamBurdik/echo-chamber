@@ -6,7 +6,7 @@
             "type": "lldb",
             "request": "launch",
             "program": "${workspaceFolder}/build/desktop/echo_chamber",
-            "args": ["--editor-working-dir", "./levels", "--level-editor"],
+            "args": ["--editor-working-dir", "/home/adamix/Odin/echo-chamber-odin/assets/levels", "--level-editor"],
             "cwd": "${workspaceFolder}",
             "stopOnEntry": false,
             "preLaunchTask": "build game"

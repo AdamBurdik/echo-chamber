@@ -25,11 +25,11 @@ Coord :: struct {
 }
 
 Tile :: struct {
-	tile_id: i32,
+	type: i32,
 }
 
 Wall :: struct {
-	wall_id: i32,
+	type: i32,
 }
 
 CachedLevel :: struct {
@@ -124,7 +124,7 @@ draw_board :: proc(game_state: ^GameState) {
 			f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
 			game_state.board.camera_offset.y
 
-		draw_tile_texture(tile.tile_id, {x, y})
+		draw_tile_texture(tile.type, {x, y})
 
 		// Draw traps
 		trap, trap_exists := level.traps[coord]
