@@ -56,16 +56,19 @@ init :: proc() {
 	run = true
 	when ODIN_OS == .JS {
 		rl.SetConfigFlags({.WINDOW_RESIZABLE, .VSYNC_HINT})
-		rl.InitWindow(960, 540, "Game")
+		rl.InitWindow(960, 540, "Echo Chamber")
 	} else {
 		rl.SetConfigFlags({.FULLSCREEN_MODE, .WINDOW_RESIZABLE, .VSYNC_HINT})
-		rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Game")
+		rl.InitWindow(DISPLAY_WIDTH, DISPLAY_HEIGHT, "Echo Chamber")
 	}
 	rl.SetExitKey(.KEY_NULL)
 
 	virtual_texture = rl.LoadRenderTexture(VIRTUAL_WIDTH, VIRTUAL_HEIGHT)
 	rl.SetTextureFilter(virtual_texture.texture, .POINT)
 	load_assets()
+
+	rl.SetWindowIcon(icon)
+	defer rl.UnloadImage(icon)
 
 	switch_scene(&game_state, .MAIN_MENU)
 }

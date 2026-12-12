@@ -117,6 +117,8 @@ spike_trap: rl.Texture
 market_element_bg: rl.Texture
 blocked_overlay: rl.Texture
 
+icon: rl.Image
+
 DirectionalEntity :: struct {
 	front: rl.Texture,
 	back:  rl.Texture,
@@ -175,6 +177,9 @@ init_assets :: proc() {
 }
 
 load_assets :: proc() {
+	icon = load_image("root/icon.png")
+	rl.ImageFormat(&icon, .UNCOMPRESSED_R8G8B8A8)
+
 	tile_atlas = load_texture("tiles/atlas.png")
 	wall_atlas = load_texture("walls/atlas.png")
 
@@ -244,6 +249,11 @@ load_texture :: proc(name: string) -> rl.Texture {
 	texture := rl.LoadTextureFromImage(img)
 	rl.UnloadImage(img)
 	return texture
+}
+
+load_image :: proc(name: string) -> rl.Image {
+	data := get_asset_data(name)
+	return rl.LoadImageFromMemory(".png", raw_data(data), i32(len(data)))
 }
 
 load_directional_entity :: proc(name: string) -> DirectionalEntity {
