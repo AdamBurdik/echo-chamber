@@ -10,6 +10,7 @@ Load_Directory_File :: runtime.Load_Directory_File
 
 ASSETS_ROOT: []Load_Directory_File = #load_directory("../../assets")
 ASSETS_TILES := #load_directory("../../assets/tiles")
+ASSETS_WALLS := #load_directory("../../assets/walls")
 ASSETS_IDLE_PLAYER := #load_directory("../../assets/player/idle")
 ASSETS_FONTS := #load_directory("../../assets/fonts")
 ASSETS_ICONS := #load_directory("../../assets/icons")
@@ -58,16 +59,12 @@ COLOR_CURSE_TEXT :: rl.Color{230, 212, 255, 255}
 asset_map: map[string][]byte
 
 run: bool // Why is run defined here?
-round_cat_texture: rl.Texture
-long_cat_texture: rl.Texture
-empty_tile_texture: rl.Texture
 
-exit_up_tile_texture: rl.Texture
-exit_down_tile_texture: rl.Texture
-exit_left_tile_texture: rl.Texture
-exit_right_tile_texture: rl.Texture
+TILE_AMOUNT :: 24
+WALL_AMOUNT :: 19
 
-interactable_tile_texture: rl.Texture
+tile_atlas: rl.Texture
+wall_atlas: rl.Texture
 
 player_idle: DirectionalEntity
 backdrop_texture: rl.Texture
@@ -159,6 +156,7 @@ add_assets :: proc(folder: string, files: []Load_Directory_File) {
 init_assets :: proc() {
 	add_assets("root", ASSETS_ROOT)
 	add_assets("tiles", ASSETS_TILES)
+	add_assets("walls", ASSETS_WALLS)
 	add_assets("player_idle", ASSETS_IDLE_PLAYER)
 	add_assets("fonts", ASSETS_FONTS)
 	add_assets("icons", ASSETS_ICONS)
@@ -177,13 +175,8 @@ init_assets :: proc() {
 }
 
 load_assets :: proc() {
-	empty_tile_texture = load_texture("tiles/empty.png")
-
-	exit_down_tile_texture = load_texture("tiles/exit_down.png")
-	exit_up_tile_texture = load_texture("tiles/exit_up.png")
-	exit_left_tile_texture = load_texture("tiles/exit_left.png")
-	exit_right_tile_texture = load_texture("tiles/exit_right.png")
-	interactable_tile_texture = load_texture("tiles/interactable.png")
+	tile_atlas = load_texture("tiles/atlas.png")
+	wall_atlas = load_texture("walls/atlas.png")
 
 	player_idle = load_directional_entity("player_idle")
 	backdrop_texture = load_texture("root/backdrop.png")
@@ -292,21 +285,48 @@ get_asset_data :: proc(name: string) -> []u8 {
 	return asset_map[name]
 }
 
-get_tile_texture :: proc(tile_id: i32) -> rl.Texture {
-	switch tile_id {
-	case 0:
-		return empty_tile_texture
-	case 1:
-		return exit_up_tile_texture
-	case 2:
-		return exit_right_tile_texture
-	case 3:
-		return exit_down_tile_texture
-	case 4:
-		return exit_left_tile_texture
-	case 5:
-		return interactable_tile_texture
+draw_tile_texture :: proc(tile_id: i32, pos: rl.Vector2, scale: f32 = 1.0) {
+	cols := tile_atlas.width / TILE_SIZE
+
+	grid_x := (tile_id % cols) * TILE_SIZE
+	grid_y := (tile_id / cols) * TILE_SIZE
+
+	sprite_rect := rl.Rectangle {
+		x      = f32(grid_x),
+		y      = f32(grid_y),
+		width  = f32(TILE_SIZE),
+		height = f32(TILE_SIZE),
 	}
 
-	log.panicf("No tile texture found for %d", tile_id)
+	dest_rect := rl.Rectangle {
+		x      = pos.x,
+		y      = pos.y,
+		width  = f32(TILE_SIZE) * scale,
+		height = f32(TILE_SIZE) * scale,
+	}
+
+	rl.DrawTexturePro(tile_atlas, sprite_rect, dest_rect, {0, 0}, 0.0, rl.WHITE)
+}
+
+draw_wall_texture :: proc(wall_id: i32, pos: rl.Vector2, scale: f32 = 1.0) {
+	cols := wall_atlas.width / TILE_SIZE
+
+	grid_x := (wall_id % cols) * TILE_SIZE
+	grid_y := (wall_id / cols) * TILE_SIZE
+
+	sprite_rect := rl.Rectangle {
+		x      = f32(grid_x),
+		y      = f32(grid_y),
+		width  = f32(TILE_SIZE),
+		height = f32(TILE_SIZE),
+	}
+
+	dest_rect := rl.Rectangle {
+		x      = pos.x,
+		y      = pos.y,
+		width  = f32(TILE_SIZE) * scale,
+		height = f32(TILE_SIZE) * scale,
+	}
+
+	rl.DrawTexturePro(wall_atlas, sprite_rect, dest_rect, {0, 0}, 0.0, rl.WHITE)
 }

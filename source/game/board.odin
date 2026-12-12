@@ -28,6 +28,10 @@ Tile :: struct {
 	tile_id: i32,
 }
 
+Wall :: struct {
+	wall_id: i32,
+}
+
 CachedLevel :: struct {
 	tiles:       map[Coord]Tile,
 	enemies:     [dynamic]Enemy,
@@ -120,7 +124,7 @@ draw_board :: proc(game_state: ^GameState) {
 			f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
 			game_state.board.camera_offset.y
 
-		rl.DrawTextureEx(get_tile_texture(tile.tile_id), {x, y}, 0, 1, rl.WHITE)
+		draw_tile_texture(tile.tile_id, {x, y})
 
 		// Draw traps
 		trap, trap_exists := level.traps[coord]

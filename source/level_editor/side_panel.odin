@@ -2,58 +2,170 @@ package level_editor
 
 import game "../game"
 import "core:log"
+import "core:math"
 import rl "vendor:raylib"
 
 SIDE_PANEL_WIDTH :: 500
 SIDE_PANEL_MARGIN :: 25
 
-TILE_COUNT :: 5
 TILE_SIZE :: 16
 TILE_SCALE :: 5
-TILE_GRID_GAP :: 10
+TILE_SIZE_SCALED :: TILE_SIZE * TILE_SCALE
+
+TILE_GRID_COLUMNS :: 5
+TILE_GRID_ROWS := i32(math.ceil(f32(game.TILE_AMOUNT) / f32(TILE_GRID_COLUMNS)))
+TILE_GRID_GAP :: 5
+
+WALL_GRID_COLUMNS :: 5
+WALL_GRID_ROWS := i32(math.ceil(f32(game.WALL_AMOUNT) / f32(WALL_GRID_COLUMNS)))
+WALL_GRID_GAP :: TILE_GRID_GAP
+
+ELEMENT_GAP :: 20
+
+SELECTED_OUTLINE_THICHKNESS :: 5
+
+deselect_all_shit :: proc(state: ^LevelEditorState) {
+	state.placing_tile_id = -1
+	state.placing_wall_id = -1
+	state.is_placing_entrance = false
+}
 
 draw_tiles :: proc(state: ^LevelEditorState) {
 	// Tile selection
-	clicked_any := false
-	for i: i32 = 0; i < TILE_COUNT; i += 1 {
+	tile_x: f32 = SIDE_PANEL_MARGIN
+	tile_y: f32 = SIDE_PANEL_MARGIN
+	for i: i32 = 0; i < game.TILE_AMOUNT; i += 1 {
 
-		x: f32 = SIDE_PANEL_MARGIN + f32(i) * TILE_SIZE * TILE_SCALE + f32(i * TILE_GRID_GAP)
-		y: f32 = SIDE_PANEL_MARGIN
+		game.draw_tile_texture(i, {tile_x, tile_y}, TILE_SCALE)
 
-		rl.DrawTextureEx(game.get_tile_texture(i), {x, y}, 0, TILE_SCALE, rl.WHITE)
-		rec := rl.Rectangle{x, y, TILE_SIZE * TILE_SCALE, TILE_SIZE * TILE_SCALE}
+		rec := rl.Rectangle{tile_x, tile_y, TILE_SIZE_SCALED, TILE_SIZE_SCALED}
 
 		if state.placing_tile_id == i {
-			rl.DrawRectangleLinesEx(rec, 5, rl.RED)
+			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, rl.RED)
 		}
 
 		if rl.CheckCollisionPointRec(rl.GetMousePosition(), rec) {
-			rl.DrawRectangleLinesEx(rec, 5, rl.ORANGE)
+			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, rl.ORANGE)
 
 			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+				deselect_all_shit(state)
 				state.placing_tile_id = i
-				clicked_any = true
 			}
+		}
+
+		tile_x += TILE_SIZE_SCALED + TILE_GRID_GAP
+		if tile_x + TILE_SIZE_SCALED >= SIDE_PANEL_WIDTH {
+			tile_x = SIDE_PANEL_MARGIN
+			tile_y += TILE_SIZE_SCALED + TILE_GRID_GAP
 		}
 	}
 
 	// Idk
-    rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 32)
-	result := rl.GuiDropdownBox(
-		{SIDE_PANEL_MARGIN, 100, SIDE_PANEL_WIDTH - SIDE_PANEL_MARGIN * 2, 100},
-		"Hello;Fricking;World;:O;Im;Tired",
-		&state.spawns_selected,
-		state.spawns_dropdown_active,
-	)
-	if result > 0 {
-		state.spawns_dropdown_active = !state.spawns_dropdown_active
-		log.infof("Clicked: %d", state.spawns_selected)
+	// rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 32)
+	// result := rl.GuiDropdownBox(
+	// 	{
+	// 		SIDE_PANEL_MARGIN,
+	// 		SIDE_PANEL_MARGIN +
+	// 		f32(TILE_GRID_ROWS) * TILE_SIZE_SCALED +
+	// 		f32(TILE_GRID_ROWS) * TILE_GRID_GAP +
+	// 		ELEMENT_GAP,
+	// 		(SIDE_PANEL_WIDTH - SIDE_PANEL_MARGIN * 2) / 2,
+	// 		50,
+	// 	},
+	// 	"Hello;Fricking;World;:O;Im;Tired",
+	// 	&state.spawns_selected,
+	// 	state.spawns_dropdown_active,
+	// )
+	// if result > 0 {
+	// 	state.spawns_dropdown_active = !state.spawns_dropdown_active
+	// 	log.infof("Clicked: %d", state.spawns_selected)
+	// }
+}
+
+draw_walls :: proc(state: ^LevelEditorState) {
+	wall_x: f32 = SIDE_PANEL_MARGIN
+	wall_y: f32 =
+		SIDE_PANEL_MARGIN +
+		f32(TILE_GRID_ROWS) * TILE_SIZE_SCALED +
+		f32(TILE_GRID_ROWS) * TILE_GRID_GAP +
+		ELEMENT_GAP * 2
+	for i: i32 = 0; i < game.WALL_AMOUNT; i += 1 {
+
+		game.draw_wall_texture(i, {wall_x, wall_y}, TILE_SCALE)
+
+		rec := rl.Rectangle{wall_x, wall_y, TILE_SIZE_SCALED, TILE_SIZE_SCALED}
+
+		if state.placing_wall_id == i {
+			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, rl.RED)
+		}
+
+		if rl.CheckCollisionPointRec(rl.GetMousePosition(), rec) {
+			rl.DrawRectangleLinesEx(rec, SELECTED_OUTLINE_THICHKNESS, rl.ORANGE)
+
+			if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+				deselect_all_shit(state)
+				state.placing_wall_id = i
+			}
+		}
+
+		wall_x += TILE_SIZE_SCALED + WALL_GRID_GAP
+		if wall_x + TILE_SIZE_SCALED >= SIDE_PANEL_WIDTH {
+			wall_x = SIDE_PANEL_MARGIN
+			wall_y += TILE_SIZE_SCALED + WALL_GRID_GAP
+		}
+	}
+}
+
+active: i32
+secret_view_active: bool
+
+draw_entrance_exit :: proc(state: ^LevelEditorState) {
+	x: f32 = SIDE_PANEL_MARGIN
+	y: f32 =
+		SIDE_PANEL_MARGIN +
+		f32(TILE_GRID_ROWS) * TILE_SIZE_SCALED +
+		f32(TILE_GRID_ROWS) * TILE_GRID_GAP +
+		ELEMENT_GAP * 2 +
+		f32(WALL_GRID_ROWS) * TILE_SIZE_SCALED +
+		f32(WALL_GRID_ROWS) * WALL_GRID_GAP +
+		ELEMENT_GAP * 2
+
+	if state.is_placing_entrance {
+		rl.DrawRectangleRec(
+			{
+				x - SELECTED_OUTLINE_THICHKNESS,
+				y - SELECTED_OUTLINE_THICHKNESS,
+				200 + SELECTED_OUTLINE_THICHKNESS * 2,
+				70 + SELECTED_OUTLINE_THICHKNESS * 2,
+			},
+			rl.RED,
+		)
+	}
+
+	rl.GuiSetStyle(.DEFAULT, i32(rl.GuiDefaultProperty.TEXT_SIZE), 32)
+	if rl.GuiButton({x, y, 200, 70}, "Enter/Exit") {
+		previous := state.is_placing_entrance
+		deselect_all_shit(state)
+		state.is_placing_entrance = !previous
 	}
 }
 
 draw_side_panel :: proc(state: ^LevelEditorState) {
 	rl.DrawRectangleRec({0, 0, SIDE_PANEL_WIDTH, f32(rl.GetScreenHeight())}, rl.GRAY)
 	draw_tiles(state)
+	draw_walls(state)
+	draw_entrance_exit(state)
+
+	// result := rl.GuiTextInputBox(
+	// 	{100, 100, 200, 200},
+	// 	"Hello",
+	// 	"hello",
+	// 	"idk",
+	// 	10,
+	// 	"test",
+	// 	&active,
+	// 	&secret_view_active,
+	// )
 }
 
 update_side_panel :: proc(state: ^LevelEditorState) {
