@@ -34,6 +34,7 @@ Wall :: struct {
 
 CachedLevel :: struct {
 	tiles:       map[Coord]Tile,
+	walls:       map[Coord]LevelWall,
 	enemies:     [dynamic]Enemy,
 	exits:       map[Coord]CachedLevelExit,
 	entrances:   map[Coord]LevelEntrance,
@@ -102,38 +103,64 @@ get_tile :: proc(game_state: ^GameState, coord: Coord) -> (bool, Tile) {
 	return false, tile
 }
 
+draw_tile :: proc(game_state: ^GameState, coord: Coord, level: ^CachedLevel) {
+	exists, tile := get_tile(game_state, coord)
+	if !exists {
+		return
+	}
+
+	grid_x := coord.x
+	grid_y := coord.y
+
+	x :=
+		BOARD_ORIGIN.x +
+		f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) +
+		game_state.board.camera_offset.x
+	y :=
+		BOARD_ORIGIN.y +
+		f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
+		game_state.board.camera_offset.y
+
+	draw_tile_texture(tile.type, {x, y})
+
+	// Draw traps
+	trap, trap_exists := level.traps[coord]
+	if trap_exists {
+		switch trap.type {
+		case .SPIKES:
+			rl.DrawTextureEx(spike_trap, {x, y}, 0, 1, rl.WHITE)
+		}
+	}
+}
+
+draw_wall :: proc(game_state: ^GameState, coord: Coord, level: ^CachedLevel) {
+	wall, exists := level.walls[coord]
+	if !exists {
+		return
+	}
+
+	grid_x := coord.x
+	grid_y := coord.y
+
+	x :=
+		BOARD_ORIGIN.x +
+		f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) +
+		game_state.board.camera_offset.x
+	y :=
+		BOARD_ORIGIN.y +
+		f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
+		game_state.board.camera_offset.y
+
+	draw_wall_texture(wall.type, {x, y})
+}
+
 draw_board :: proc(game_state: ^GameState) {
 	surrounding := get_surrounding_coords(game_state.player.grid_pos, BOARD_RENDER_DISTANCE)
 	level := get_current_level(game_state)
 
 	for coord in surrounding {
-		exists, tile := get_tile(game_state, coord)
-		if !exists {
-			continue
-		}
-
-		grid_x := coord.x
-		grid_y := coord.y
-
-		x :=
-			BOARD_ORIGIN.x +
-			f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) +
-			game_state.board.camera_offset.x
-		y :=
-			BOARD_ORIGIN.y +
-			f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
-			game_state.board.camera_offset.y
-
-		draw_tile_texture(tile.type, {x, y})
-
-		// Draw traps
-		trap, trap_exists := level.traps[coord]
-		if trap_exists {
-			switch trap.type {
-			case .SPIKES:
-				rl.DrawTextureEx(spike_trap, {x, y}, 0, 1, rl.WHITE)
-			}
-		}
+		draw_tile(game_state, coord, level)
+		draw_wall(game_state, coord, level)
 	}
 }
 

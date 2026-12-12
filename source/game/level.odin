@@ -94,6 +94,13 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 		}
 	}
 
+	walls: map[Coord]LevelWall
+	for wall in level.walls {
+		walls[wall.coord] = LevelWall{
+			type = wall.type,
+		}
+	}
+
 	enemies: [dynamic]Enemy
 	for entity, i in level.entities {
 		append(
@@ -132,6 +139,7 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 
 	return CachedLevel {
 		tiles = tiles,
+		walls = walls,
 		enemies = enemies,
 		exits = exits,
 		entrances = entrances,
