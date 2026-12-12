@@ -70,3 +70,4 @@ Check out [LICENCE](./LICENCE)
 ## Credits
 - Font used: [tiny5](https://fonts.google.com/specimen/Tiny5)
 - Starting template: [github.com/karl-zylinski/odin-raylib-web](https://github.com/karl-zylinski/odin-raylib-web)
+- Original tileset texture: [https://www.facebook.com/ArtOfTMT/](https://www.facebook.com/ArtOfTMT/posts/made-a-pixel-art-16x16-dungeon-tileset-20-tiles-total-including-variants-im-givi/118405532845641/)
