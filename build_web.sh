@@ -23,6 +23,7 @@ odin build source/main_web -target:js_wasm32 -build-mode:obj -define:RAYLIB_WASM
 ODIN_PATH=$(odin root)
 
 cp $ODIN_PATH/core/sys/wasm/js/odin.js $OUT_DIR
+cp assets/icon.png $OUT_DIR/icon.png
 
 files="$OUT_DIR/game.wasm.obj ${ODIN_PATH}/vendor/raylib/wasm/libraylib.web.a ${ODIN_PATH}/vendor/raylib/wasm/libraygui.a"
 
