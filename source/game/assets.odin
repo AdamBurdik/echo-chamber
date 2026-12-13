@@ -61,7 +61,7 @@ asset_map: map[string][]byte
 run: bool // Why is run defined here?
 
 TILE_AMOUNT :: 24
-WALL_AMOUNT :: 19
+WALL_AMOUNT :: 21
 
 tile_atlas: rl.Texture
 wall_atlas: rl.Texture
