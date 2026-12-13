@@ -2,6 +2,36 @@
 
 TODO:
 
+## Curses
+
+There are two types of curses, depending to which queue they are cast.
+
+Player can have up to 4 curses at once. But each curse has its own max amount. 
+
+This means you can have up 4 curses, but maximum 2 of them can be RUST curse, for example. 
+
+### Echo
+
+Curses in echo queue often give some negative effect to the player.
+
+**RUST** - Shrinks stack capacity by 1 (Max 2)
+
+**DRAIN** - Every move takes 5 HP (Max š)
+
+**FEEDBACK** - Takes 5 HP on each end turn (Max 2)
+
+### Stack
+
+**BACKFIRE** - Takes 15 HP (Max 2)
+
+**SLIP** - Move 1 tile backwards (Max 2)
+
+**SPIN** - Rotate 180 degree (Max 2)
+
+
+
+*Not all curses are bad. But some of them would be too good as normal cards.*
+
 ---
 
 # Controls
