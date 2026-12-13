@@ -16,7 +16,7 @@ Curses in echo queue often give some negative effect to the player.
 
 **RUST** - Shrinks stack capacity by 1 (Max 2)
 
-**DRAIN** - Every move takes 5 HP (Max š)
+**DRAIN** - Every move takes 5 HP (Max 3)
 
 **FEEDBACK** - Takes 5 HP on each end turn (Max 2)
 
