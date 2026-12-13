@@ -175,7 +175,7 @@ draw_trait_card :: proc(game_state: ^GameState, trait: Trait, origin: rl.Vector2
 	)
 
 	if index == game_state.controls.traits_element_index {
-		rl.DrawRectangleLinesEx({origin.x + 21, origin.y + 129, 61, 16}, 1, rl.RED)
+		rl.DrawRectangleLinesEx({origin.x + 21, origin.y + 129, 61, 16}, 1, COLOR_PEACH)
 	}
 }
 
