@@ -152,7 +152,8 @@ generate_connected_level :: proc(
 	exit_to_previous.entrance_id = strings.clone(previous_entrance_id)
 	exit_to_previous.is_generated = true
 
-	game_state.gameplay_state.non_explored_branches += i32(len(cached_level.exits))
+	// Decrement 1, cause 1 exit is always the one player came from
+	game_state.gameplay_state.non_explored_branches += i32(len(cached_level.exits)) - 1
 
 	return new_level_id, strings.clone(entrance.id)
 }

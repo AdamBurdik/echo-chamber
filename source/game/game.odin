@@ -182,7 +182,16 @@ update :: proc() {
 				30,
 				rl.GREEN,
 			)
-			rl.DrawFPS(10, 100)
+			rl.DrawText(
+				strings.clone_to_cstring(
+					fmt.tprintf("Non Explored Branches: %d", game_state.gameplay_state.non_explored_branches),
+				),
+				10,
+				110,
+				30,
+				rl.GREEN,
+			)
+			rl.DrawFPS(10, 150)
 		}
 	}
 
