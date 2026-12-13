@@ -2,12 +2,28 @@
 
 package game
 
-import random "core:math/rand"
 import "base:runtime"
 import "core:log"
+import "core:slice"
+import random "core:math/rand"
+
+MAX_CURSE_AMOUNT :: 4
+
+CURSE_DRAIN_AMOUNT :: 5
+CURSE_FEEDBACK_AMOUNT :: 5
+
+CURSE_BACKFIRE_AMOUNT :: 15
 
 Curse :: enum {
+	// Echo curses
 	RUST, // Shrinks stack capacity by 1
+	DRAIN, // Every move card costs 5HP
+	FEEDBACK, // Take 5HP on turn end
+
+	// Stack curses
+	BACKFIRE, // Hit self for 15Hp
+	SLIP, // Move 1 tile backwards
+	SPIN, // Turns 180 degree
 }
 
 CurseTarget :: enum {
@@ -16,12 +32,21 @@ CurseTarget :: enum {
 }
 
 CurseInfo :: struct {
-	target: CurseTarget,
-	lines:  [dynamic]string,
+	target:     CurseTarget,
+	lines:      [dynamic]string,
+	max_amount: i32,
 }
 
 CURSE_INFO := [Curse]CurseInfo {
-	.RUST = {target = .ECHO, lines = {"-1 Stack slot"}},
+	// Echo curses
+	.RUST = {target = .ECHO, lines = {"-1 Stack slot"}, max_amount = 2},
+	.DRAIN = {target = .ECHO, lines = {"Move costs", "5HP each"}, max_amount = 3},
+	.FEEDBACK = {target = .ECHO, lines = {"End of turn", "Take 5HP DMG"}, max_amount = 2},
+
+	// Stack curses
+	.BACKFIRE = {target = .STACK, lines = {"Hit self", "Take 15HP DMG"}, max_amount = 2},
+	.SLIP = {target = .STACK, lines = {"Move 1 tile", "backwards"}, max_amount = 2},
+	.SPIN = {target = .STACK, lines = {"Rotate", "180 degree"}, max_amount = 2},
 }
 
 get_curse_info :: proc(curse: Curse) -> CurseInfo {
@@ -29,6 +54,12 @@ get_curse_info :: proc(curse: Curse) -> CurseInfo {
 }
 
 can_cast_curse :: proc(game_state: ^GameState, curse: Curse) -> bool {
+	curse_count := count_curse_cards(game_state, curse)
+	curse_info := CURSE_INFO[curse]
+	if curse_count >= curse_info.max_amount {
+		return false
+	}
+
 	#partial switch curse {
 	case .RUST:
 		stack_capacity := get_stack_capacity(game_state)
@@ -37,14 +68,24 @@ can_cast_curse :: proc(game_state: ^GameState, curse: Curse) -> bool {
 			return false
 		}
 		return true
+	case .DRAIN:
+		return game_state.player.health > 10
+	case .FEEDBACK:
+		return game_state.player.health > 10
 	}
-
-	return false
+	return true
 }
 
 // Returns all curses that can be cast right now.
-get_all_possible_curses :: proc(game_state: ^GameState, allocator: runtime.Allocator = context.temp_allocator) -> [dynamic]Curse {
-	all := make([dynamic]Curse)
+get_all_possible_curses :: proc(
+	game_state: ^GameState,
+	allocator: runtime.Allocator = context.temp_allocator,
+) -> [dynamic]Curse {
+	all := make([dynamic]Curse, allocator = allocator)
+
+	if count_all_curse_cards(game_state) >= MAX_CURSE_AMOUNT {
+		return all
+	}
 
 	for curse in Curse {
 		if can_cast_curse(game_state, curse) {
@@ -69,7 +110,7 @@ give_random_curse :: proc(game_state: ^GameState) {
 
 	card := Card {
 		icon          = .CURSE,
-		lines         = curse_info.lines,
+		lines         = slice.clone_to_dynamic(curse_info.lines[:]),
 		is_curse      = true,
 		curse         = curse,
 		echo_cooldown = 5,
@@ -80,4 +121,40 @@ give_random_curse :: proc(game_state: ^GameState) {
 	} else {
 		append(&game_state.queue.echo, card)
 	}
+}
+
+count_curse_cards :: proc(game_state: ^GameState, curse: Curse) -> i32 {
+	count: i32 = 0
+
+	for card in game_state.queue.stack {
+		if card.is_curse && card.curse == curse {
+			count += 1
+		}
+	}
+
+	for card in game_state.queue.echo {
+		if card.is_curse && card.curse == curse {
+			count += 1
+		}
+	}
+
+	return count
+}
+
+count_all_curse_cards :: proc(game_state: ^GameState) -> i32 {
+	count: i32 = 0
+
+	for card in game_state.queue.stack {
+		if card.is_curse {
+			count += 1
+		}
+	}
+
+	for card in game_state.queue.echo {
+		if card.is_curse {
+			count += 1
+		}
+	}
+
+	return count
 }

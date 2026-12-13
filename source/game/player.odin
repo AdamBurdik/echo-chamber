@@ -216,12 +216,19 @@ turn :: proc(player: ^Player, direction: CardinalDirection) {
 }
 
 jump_player :: proc(game_state: ^GameState, direction: CardinalDirection, amount: i32) {
-	if game_state.player.is_jumping {return}
+	if game_state.player.is_jumping || amount == 0 {return}
 
-	dir_vector := get_direction_vector(direction)
+	actual_dir := direction
+	actual_amount := amount
+	if amount < 0 {
+		actual_dir = get_oposite_direction(direction)
+		actual_amount = -amount
+	}
+
+	dir_vector := get_direction_vector(actual_dir)
 	target_grid_pos := Coord {
-		game_state.player.grid_pos.x + i32(dir_vector.x) * amount,
-		game_state.player.grid_pos.y + i32(dir_vector.y) * amount,
+		game_state.player.grid_pos.x + i32(dir_vector.x) * actual_amount,
+		game_state.player.grid_pos.y + i32(dir_vector.y) * actual_amount,
 	}
 
 	if !is_tile_walkable(game_state, target_grid_pos, is_player = true) {
@@ -232,7 +239,6 @@ jump_player :: proc(game_state: ^GameState, direction: CardinalDirection, amount
 
 	old_grid_pos := game_state.player.grid_pos
 	game_state.player.target_grid_pos = target_grid_pos
-
 	game_state.player.grid_pos = game_state.player.target_grid_pos
 
 	dx := f32((game_state.player.grid_pos.x - old_grid_pos.x) * TILE_SIZE)
@@ -241,7 +247,7 @@ jump_player :: proc(game_state: ^GameState, direction: CardinalDirection, amount
 	game_state.player.jump_start_offset = {dx, dy}
 	game_state.board.camera_offset = game_state.player.jump_start_offset
 	game_state.player.is_jumping = true
-	game_state.player.jump_t = 0.0
+	game_state.player.jump_t = 0.
 }
 
 rotate_player :: proc(game_state: ^GameState, anti_clockwise: bool) {
@@ -303,6 +309,10 @@ spin_attack :: proc(game_state: ^GameState, damage: i32) {
 }
 
 damage_player :: proc(game_state: ^GameState, damage: i32) {
+	if damage <= 0 {
+		return
+	}
+
 	player := &game_state.player
 
 	if player.health <= 0 {

@@ -17,12 +17,33 @@ simulation_cooldown := f32(0)
 rotation_streak := 0
 played_card_count: i32 = 0
 
+execute_curse_card :: proc(card: ^Card, game_state: ^GameState) {
+	#partial switch card.curse {
+		case .BACKFIRE:
+			damage_player(game_state, CURSE_BACKFIRE_AMOUNT)
+		case .SLIP:
+			jump_player(game_state, game_state.player.direction, -1)
+		case .SPIN:
+			turn(&game_state.player, get_oposite_direction(game_state.player.direction))
+	}
+}
+
 execute_card :: proc(card: ^Card, game_state: ^GameState) {
+	if card.is_curse {
+		execute_curse_card(card, game_state)
+		return
+	}
+
 	for action in card.actions {
 		switch act in action {
 		case ActionMove:
 			jump_player(game_state, game_state.player.direction, act.distance)
 			rotation_streak = 0
+			hp_to_drain := count_curse_cards(game_state, .DRAIN) * CURSE_DRAIN_AMOUNT
+			if hp_to_drain > 0 {
+				damage_player(game_state, hp_to_drain)
+			}
+			
 		case ActionInstantHeal:
 			heal_player(game_state, act.amount)
 			rotation_streak = 0
@@ -294,4 +315,8 @@ run_simulation :: proc(game_state: ^GameState) {
 end_turn :: proc(game_state: ^GameState) {
 	give_end_turn_cards(game_state, played_card_count)
 	played_card_count = 0
+	hp_to_take := count_curse_cards(game_state, .FEEDBACK) * CURSE_FEEDBACK_AMOUNT
+	if hp_to_take > 0 {
+		damage_player(game_state, hp_to_take)
+	}
 }
