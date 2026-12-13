@@ -29,6 +29,10 @@ GameplayState :: struct {
 
 	// Generation
 	threat_budget:                   i32,
+
+	// This keeps count of how many exits have not generated level yet
+	// Used for avoiding dead ends
+	non_explored_branches:           i32,
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
@@ -114,7 +118,7 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 
 calculate_initial_threat_level :: proc(game_state: ^GameState) -> i32 {
 	// TODO: Use run amount, playtime and other stuff to determinate starting threat level
-	return 30 
+	return 30
 }
 
 start_run :: proc(game_state: ^GameState) {
@@ -124,6 +128,7 @@ start_run :: proc(game_state: ^GameState) {
 	game_state.player = create_player()
 	game_state.gameplay_state = GameplayState {
 		moved_card_index = -1,
+		non_explored_branches = 1,
 	}
 	game_state.controls = {
 		selected_card_index  = -1,
@@ -135,7 +140,7 @@ start_run :: proc(game_state: ^GameState) {
 	load_initial_level(game_state)
 	give_end_turn_cards(game_state, 10)
 
-	
+
 	transition_to_scene(game_state, .GAMEPLAY)
 }
 

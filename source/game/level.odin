@@ -250,6 +250,7 @@ generate_level_exits :: proc(game_state: ^GameState, level_id: string) {
 			exit.is_generated = true
 			exit.next_level = next_level_id
 			exit.entrance_id = next_entrance_id
+			game_state.gameplay_state.non_explored_branches -= 1
 		}
 	}
 }
@@ -310,6 +311,7 @@ spawn_level_to_board :: proc(game_state: ^GameState, level_id: string, entrance_
 			exit.is_generated = true
 			exit.next_level = next_level_id
 			exit.entrance_id = next_entrance_id
+			game_state.gameplay_state.non_explored_branches -= 1
 		}
 	}
 
@@ -361,26 +363,6 @@ get_trap_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, LevelTrap) {
 delete_trap :: proc(game_state: ^GameState, coord: Coord) {
 	level := get_current_level(game_state)
 	delete_key(&level.traps, coord)
-}
-
-// Finds level with entrance at specific direction
-find_all_levels_with_entrance :: proc(
-	game_state: ^GameState,
-	direction: CardinalDirection,
-	allocator: runtime.Allocator = context.temp_allocator,
-) -> [dynamic]LevelEntrancePair {
-	all := make([dynamic]LevelEntrancePair, allocator = allocator)
-
-	for level_id, &level in level_map {
-		if !level.can_be_generated {continue}
-
-		for &entrance in level.entrances {
-			if entrance.direction == direction {
-				append(&all, {&level, &entrance})
-			}
-		}
-	}
-	return all
 }
 
 clone_level :: proc(src: ^Level, allocator := context.allocator) -> Level {

@@ -12,6 +12,36 @@ generate_level_id :: proc(level_id: string, allocator := context.allocator) -> s
 	return fmt.aprintf("%s-%d", level_id, num, allocator = allocator)
 }
 
+// Finds all levels that can be generated
+// Conditions:
+//  - Has entrance facing specific direction
+//  - Has atleast 2 exits (only if GameplayState#non_explored_branches < 2)
+//        This ensures no dead ends
+find_all_suitable_levels :: proc(
+	game_state: ^GameState,
+	direction: CardinalDirection,
+	allocator: runtime.Allocator = context.temp_allocator,
+) -> [dynamic]LevelEntrancePair {
+	all := make([dynamic]LevelEntrancePair, allocator = allocator)
+
+	for level_id, &level in level_map {
+		if !level.can_be_generated {continue}
+
+		if game_state.gameplay_state.non_explored_branches < 2 {
+			if len(level.exits) < 2 {
+				continue
+			}
+		}
+
+		for &entrance in level.entrances {
+			if entrance.direction == direction {
+				append(&all, {&level, &entrance})
+			}
+		}
+	}
+	return all
+}
+
 generate_connected_level :: proc(
 	game_state: ^GameState,
 	entrance_direction: CardinalDirection,
@@ -24,7 +54,7 @@ generate_connected_level :: proc(
 	log.debugf("Generating next level for '%s'", previous_level_id)
 
 	// List of all possible levels
-	all := find_all_levels_with_entrance(game_state, entrance_direction)
+	all := find_all_suitable_levels(game_state, entrance_direction)
 	if len(all) < 1 {
 		log.errorf("No level found with matching entrance facing: %v", entrance_direction)
 		return
@@ -121,6 +151,8 @@ generate_connected_level :: proc(
 	exit_to_previous.next_level = strings.clone(previous_level_id)
 	exit_to_previous.entrance_id = strings.clone(previous_entrance_id)
 	exit_to_previous.is_generated = true
+
+	game_state.gameplay_state.non_explored_branches += i32(len(cached_level.exits))
 
 	return new_level_id, strings.clone(entrance.id)
 }
