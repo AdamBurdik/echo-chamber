@@ -33,17 +33,12 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 		}
 	case .DEATH_SCREEN:
 	case .MARKET:
-		game_state.market_state = {
-			hovering_purchase_button = -1,
-			elements                 = {
-				.SPIN_ATTACK,
-				.SPIKE_TRAP,
-				.TIER_2_ATTACK_CARDS,
-				.NONE,
-				.NONE,
-				.NONE,
-			},
-		}
+		game_state.market_state.hovering_purchase_button = -1
+		
+		// game_state.market_state = {
+		// 	hovering_purchase_button = -1,
+			// current_instance_id = -1,
+		// }
 	case .TRAIT_SELECTION:
 		game_state.trait_selection_state = {
 			traits               = {},

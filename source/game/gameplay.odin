@@ -89,6 +89,9 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 			jump_player(game_state, CardinalDirection.RIGHT, 1)
 			tick_enemies(game_state)
 		}
+		if rl.IsKeyPressed(rl.KeyboardKey.F6) {
+			give_random_curse(game_state)
+		}
 	}
 }
 

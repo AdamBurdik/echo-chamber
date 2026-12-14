@@ -164,7 +164,8 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 			// Check triggers
 			for trigger in get_triggers_at(game_state.player.target_grid_pos, game_state) {
 				#partial switch trigger.type {
-				case .ENTER_BASIC_MARKET:
+				case .ENTER_MARKET:
+					game_state.market_state.current_instance_id = trigger.market_instance_id
 					transition_to_market(game_state)
 				}
 			}

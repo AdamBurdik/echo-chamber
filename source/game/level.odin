@@ -57,14 +57,20 @@ LevelEntity :: struct {
 	direction:  CardinalDirection,
 }
 
+BlockEnemyTrigger :: struct {}
+EnterMarketTrigger :: struct {
+	market_instance_id: i32,
+}
+
 LevelTriggerType :: enum {
 	BLOCK_ENEMY,
-	ENTER_BASIC_MARKET,
+	ENTER_MARKET,
 }
 
 LevelTrigger :: struct {
-	coord: Coord,
-	type:  LevelTriggerType,
+	type:               LevelTriggerType,
+	coord:              Coord,
+	market_instance_id: i32,
 }
 
 LevelSpawn :: struct {
@@ -96,7 +102,7 @@ cache_level :: proc(level: ^Level) -> CachedLevel {
 
 	walls: map[Coord]LevelWall
 	for wall in level.walls {
-		walls[wall.coord] = LevelWall{
+		walls[wall.coord] = LevelWall {
 			type = wall.type,
 		}
 	}
@@ -251,6 +257,13 @@ generate_level_exits :: proc(game_state: ^GameState, level_id: string) {
 			exit.next_level = next_level_id
 			exit.entrance_id = next_entrance_id
 			game_state.gameplay_state.non_explored_branches -= 1
+		}
+	}
+
+	for &trigger in cached.triggers {
+		#partial switch trigger.type {
+		case .ENTER_MARKET:
+			trigger.market_instance_id = random.int32_range(0, 99999)
 		}
 	}
 }

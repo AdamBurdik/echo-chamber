@@ -341,9 +341,11 @@ update_market_controls :: proc(game_state: ^GameState, dt: f32) {
 		)
 	}
 
+	elements := &game_state.instances[market.current_instance_id]
+
 	if rl.IsKeyPressed(rl.KeyboardKey.LEFT) {
 		if controls.market_element_index == -1 {
-			controls.market_element_index = len(market.elements) - 1
+			controls.market_element_index = len(elements) - 1
 			return
 		}
 
@@ -351,7 +353,7 @@ update_market_controls :: proc(game_state: ^GameState, dt: f32) {
 	}
 
 	if rl.IsKeyPressed(rl.KeyboardKey.ENTER) && controls.market_element_index != -1 {
-		unlockable := game_state.market_state.elements[controls.market_element_index]
+		unlockable := elements[controls.market_element_index]
 		buy_purchasable(game_state, unlockable)
 	}
 

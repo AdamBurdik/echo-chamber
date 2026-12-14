@@ -6,6 +6,7 @@ import "core:log"
 import "core:math"
 import random "core:math/rand"
 import "core:strings"
+import "core:text/regex/virtual_machine"
 
 generate_level_id :: proc(level_id: string, allocator := context.allocator) -> string {
 	num := random.int32_range(0, 70051) // This number was decided by my classmate, just fyi
@@ -67,11 +68,11 @@ generate_connected_level :: proc(
 	level := pair.level
 	entrance := pair.entrance
 
-	
+
 	new_level_id := generate_level_id(level.id)
 	game_state.board.cached_levels[new_level_id] = cache_level(level)
 	cached_level := &game_state.board.cached_levels[new_level_id]
-	
+
 	log.debugf("Next level will be from template %s with id %s", level.id, new_level_id)
 	// Populate enemy spawns
 	spawn_amount := i32(len(cached_level.spawns))
@@ -132,7 +133,13 @@ generate_connected_level :: proc(
 
 		remaining_threat_budget -= ENEMY_DEFINITIONS[chosen].threat_cost
 		spawn_enemy_at(game_state, chosen, cached_level, new_level_id, &spawn)
-		log.debugf("Spawn %v: chose %v (cost: %d, budget left: %d)", coord, chosen, ENEMY_DEFINITIONS[chosen].threat_cost, remaining_threat_budget)
+		log.debugf(
+			"Spawn %v: chose %v (cost: %d, budget left: %d)",
+			coord,
+			chosen,
+			ENEMY_DEFINITIONS[chosen].threat_cost,
+			remaining_threat_budget,
+		)
 	}
 
 	// Find exit that should go back to the previous level
@@ -146,6 +153,13 @@ generate_connected_level :: proc(
 			new_level_id,
 		)
 		return
+	}
+
+	for &trigger in cached_level.triggers {
+		#partial switch trigger.type {
+		case .ENTER_MARKET:
+			trigger.market_instance_id = random.int32_range(0, 99999)
+		}
 	}
 
 	exit_to_previous.next_level = strings.clone(previous_level_id)

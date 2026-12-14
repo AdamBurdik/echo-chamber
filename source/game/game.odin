@@ -45,6 +45,9 @@ GameState :: struct {
 
 	// Keyboard controls
 	controls:              ControlsState,
+
+	// Market instances
+	instances:             map[i32][6]Unlockable,
 }
 
 init :: proc() {
@@ -184,7 +187,10 @@ update :: proc() {
 			)
 			rl.DrawText(
 				strings.clone_to_cstring(
-					fmt.tprintf("Non Explored Branches: %d", game_state.gameplay_state.non_explored_branches),
+					fmt.tprintf(
+						"Non Explored Branches: %d",
+						game_state.gameplay_state.non_explored_branches,
+					),
 				),
 				10,
 				110,
