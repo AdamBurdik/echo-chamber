@@ -42,6 +42,8 @@ clear_level :: proc(state: ^LevelEditorState) {
 	clear(&state.exits)
 	clear(&state.entrances)
 	clear(&state.spawns)
+	clear(&state.triggers)
+
 }
 
 load_level :: proc(state: ^LevelEditorState) {
@@ -92,6 +94,9 @@ load_level :: proc(state: ^LevelEditorState) {
 	for spawn in level.spawns {
 		state.spawns[spawn.coord] = {spawn.coord}
 	}
+
+	// Triggers
+	state.triggers = slice.clone_to_dynamic(level.triggers)
 
 	state.can_level_be_generated = level.can_be_generated
 }
@@ -151,6 +156,9 @@ save_level :: proc(state: ^LevelEditorState) {
 	level.spawns = spawns[:]
 
 	level.can_be_generated = state.can_level_be_generated
+
+	// Triggers
+	level.triggers = state.triggers[:]
 
 	opts := json.Marshal_Options {
 		pretty = true,

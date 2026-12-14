@@ -172,6 +172,11 @@ draw_buttons :: proc(state: ^LevelEditorState) {
 		deselect_all_shit(state)
 		show_levels_modal(state)
 	}
+
+	if rl.GuiButton({x + 220, y + 90, 200, 70}, "Triggers") {
+		deselect_all_shit(state)
+		show_triggers_modal(state)
+	}
 }
 
 draw_side_panel :: proc(state: ^LevelEditorState) {

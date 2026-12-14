@@ -4,12 +4,15 @@ import "../game"
 import "core:fmt"
 import "core:strings"
 import rl "vendor:raylib"
+import "core:reflect"
 
 ModalType :: enum {
 	None,
 	EntranceExit,
 	Levels,
 	SaveLevelAs,
+	Triggers,
+	TrigerList,
 }
 
 show_entrance_exit_modal :: proc(state: ^LevelEditorState) {
@@ -23,6 +26,14 @@ show_levels_modal :: proc(state: ^LevelEditorState) {
 
 show_save_level_as_modal :: proc(state: ^LevelEditorState) {
 	state.modal = .SaveLevelAs
+}
+
+show_triggers_modal :: proc(state: ^LevelEditorState) {
+	state.modal = .Triggers
+}
+
+show_trigger_list_modal :: proc(state: ^LevelEditorState) {
+	state.modal = .TrigerList
 }
 
 draw_entrance_exit_modal :: proc(state: ^LevelEditorState) {
@@ -167,9 +178,82 @@ draw_save_level_as_modal :: proc(state: ^LevelEditorState) {
 	)
 
 	if rl.IsKeyPressed(.ENTER) {
-		state.current_level_id = strings.clone_from_cstring(cstring(&state.text_buf[0]), context.allocator)
+		state.current_level_id = strings.clone_from_cstring(
+			cstring(&state.text_buf[0]),
+			context.allocator,
+		)
 		save_level(state)
 		close_modal(state)
+	}
+}
+
+draw_triggers_modal :: proc(state: ^LevelEditorState) {
+	width: f32 = 790
+	height: f32 = 120
+	x: f32 = (f32(rl.GetScreenWidth()) - width) / 2
+	y: f32 = (f32(rl.GetScreenHeight()) - height) / 2
+
+	rl.DrawRectangleRec({x, y, width, height}, game.COLOR_DEEP_NIGHT)
+
+	if rl.GuiButton({x + 20, y + height - 100, 220, 80}, "Block Enemy") {
+		state.is_placing_trigger = true
+		state.placing_trigger.type = .BLOCK_ENEMY
+		close_modal(state)
+	}
+
+	if rl.GuiButton({x + 260, y + height - 100, 240, 80}, "Enter Market") {
+		state.is_placing_trigger = true
+		state.placing_trigger.type = .ENTER_MARKET
+		state.placing_trigger.market_instance_id = -1
+		close_modal(state)
+	}
+}
+
+
+draw_trigger_list_modal :: proc(state: ^LevelEditorState) {
+	width: f32 = 790
+	height: f32 = 20 + f32(len(state.triggers)) * 80 + f32(len(state.triggers)) * 4
+	x: f32 = (f32(rl.GetScreenWidth()) - width) / 2
+	y: f32 = (f32(rl.GetScreenHeight()) - height) / 2
+
+	rl.DrawRectangleRec({x, y, width, height}, game.COLOR_DEEP_NIGHT)
+
+	index_to_remove := -1
+	visual_row: f32 = 0
+
+	for trigger, idx in state.triggers {
+		if trigger.coord != state.trigger_list_coord {
+			continue
+		}
+
+		type_name := fmt.ctprintf("%v", trigger.type)
+
+		trigger_x := x + 20
+		trigger_y := y + 20 + visual_row * 80 + visual_row * 4
+
+		rl.DrawRectangleRec({trigger_x, trigger_y, width - 40, 60}, game.COLOR_SHADOW)
+
+		rl.DrawTextEx(
+			rl.GetFontDefault(),
+			type_name,
+			{trigger_x + 15, trigger_y + 10},
+			40,
+			2,
+			game.COLOR_CHARTREUSE,
+		)
+
+		if rl.GuiButton({trigger_x + width - 170, trigger_y + 5, 120, 50}, "Delete") {
+			index_to_remove = idx
+		}
+
+		visual_row += 1
+	}
+
+	if index_to_remove != -1 {
+		ordered_remove(&state.triggers, index_to_remove)
+		if len(state.triggers) < 1 {
+			close_modal(state)
+		}
 	}
 }
 
@@ -187,6 +271,10 @@ draw_modal :: proc(state: ^LevelEditorState) {
 		draw_levels_modal(state)
 	case .SaveLevelAs:
 		draw_save_level_as_modal(state)
+	case .Triggers:
+		draw_triggers_modal(state)
+	case .TrigerList:
+		draw_trigger_list_modal(state)
 	}
 }
 

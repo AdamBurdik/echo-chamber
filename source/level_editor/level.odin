@@ -108,17 +108,29 @@ draw_level :: proc(state: ^LevelEditorState) {
 		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
 
 		rl.DrawRectangleRec(
-			{
-				x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level,
-			},
+			{x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level},
 			{255, 255, 0, 50},
 		)
 		rl.DrawRectangleLinesEx(
-			{
-				x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level,
-			},
+			{x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level},
 			SELECTED_OUTLINE_THICHKNESS,
 			{255, 255, 0, 100},
+		)
+	}
+	for trigger in state.triggers {
+		coord := trigger.coord
+
+		x := f32(coord.x * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.x
+		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
+
+		rl.DrawRectangleRec(
+			{x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level},
+			{0, 255, 255, 50},
+		)
+		rl.DrawRectangleLinesEx(
+			{x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level},
+			SELECTED_OUTLINE_THICHKNESS,
+			{0, 255, 255, 100},
 		)
 	}
 }
@@ -185,9 +197,20 @@ update_level :: proc(state: ^LevelEditorState) {
 	}
 	if state.is_placing_spawn {
 		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
-			state.spawns[{grid_x, grid_y}] = game.LevelSpawn{coord = {grid_x, grid_y}}
+			state.spawns[{grid_x, grid_y}] = game.LevelSpawn {
+				coord = {grid_x, grid_y},
+			}
 		} else if rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
 			delete_key(&state.spawns, {grid_x, grid_y})
+		}
+	}
+	if state.is_placing_trigger {
+		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
+			state.placing_trigger.coord = {grid_x, grid_y}
+			append(&state.triggers, state.placing_trigger)
+		} else if rl.IsMouseButtonReleased(rl.MouseButton.RIGHT) {
+			state.trigger_list_coord = {grid_x, grid_y}
+			show_trigger_list_modal(state)
 		}
 	}
 

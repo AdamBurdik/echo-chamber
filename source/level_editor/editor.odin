@@ -10,11 +10,14 @@ LevelEditorState :: struct {
 	placing_wall_id:        i32,
 	is_placing_entrance:    bool,
 	is_placing_spawn:       bool,
+	is_placing_trigger:     bool,
+	placing_trigger:        game.LevelTrigger,
 	tiles:                  map[game.Coord]game.Tile,
 	walls:                  map[game.Coord]game.Wall,
 	entrances:              map[game.Coord]game.LevelEntrance,
 	exits:                  map[game.Coord]game.LevelExit,
 	spawns:                 map[game.Coord]game.LevelSpawn,
+	triggers:               [dynamic]game.LevelTrigger,
 	camera_offset:          rl.Vector2,
 	is_moving_camera:       bool,
 	moving_mouse_pos:       rl.Vector2,
@@ -30,6 +33,7 @@ LevelEditorState :: struct {
 	edit_mode:              bool,
 	submitted_text:         string,
 	can_level_be_generated: bool,
+	trigger_list_coord:     game.Coord,
 }
 
 state: LevelEditorState = {
