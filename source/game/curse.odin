@@ -119,7 +119,7 @@ give_random_curse :: proc(game_state: ^GameState) {
 	if curse_info.target == .STACK {
 		append(&game_state.queue.stack, card)
 	} else {
-		append(&game_state.queue.echo, card)
+		give_echo_card(game_state, card)
 	}
 }
 

@@ -381,6 +381,18 @@ draw_queue :: proc(game_state: ^GameState) {
 			rl.WHITE,
 		)
 	}
+
+	// Draw block for echo queue
+	blocked_amount = calculate_echo_block_amount(game_state)
+	if blocked_amount > 0 {
+		rl.DrawTextureEx(
+			blocked_overlay,
+			{ECHO_QUEUE_ORIGIN.x, ECHO_QUEUE_ORIGIN.y + f32((blocked_amount - 1) * 19 + 2)},
+			0,
+			1.,
+			rl.WHITE,
+		)
+	}
 }
 
 handle_card_click :: proc(game_state: ^GameState, card: ^Card) {
@@ -670,6 +682,20 @@ calculate_stack_block_amount :: proc(game_state: ^GameState) -> i32 {
 	return amount
 }
 
+calculate_echo_block_amount :: proc(game_state: ^GameState) -> i32 {
+	amount: i32 = 0
+
+	if has_trait(game_state, .SPECIALIST) {
+		amount += 1
+	}
+
+	return amount
+}
+
 get_stack_capacity :: proc(game_state: ^GameState) -> i32 {
 	return STACK_QUEUE_CAPACITY - calculate_stack_block_amount(game_state)
+}
+
+get_echo_capacity :: proc(game_state: ^GameState) -> i32 {
+	return ECHO_CAPAPACITY - calculate_echo_block_amount(game_state)
 }

@@ -41,6 +41,9 @@ execute_card :: proc(card: ^Card, game_state: ^GameState) {
 		// +100% power for echo cards - Anchor Point trait
 		multiplier *= 2
 	}
+	if has_trait(game_state, .SPECIALIST) {
+		multiplier *= 1.5
+	}
 
 	switch act in card.action {
 	case ActionMove:
@@ -90,7 +93,8 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 		// Reset the stuff, just in case
 		card.is_hovered = false
 		card.is_selected = false
-		append(&game_state.queue.echo, card^)
+		// TODO: Check if echo actually has capacity
+		give_echo_card(game_state, card^)
 
 		if has_trait(game_state, .CHAIN_REACTION) {
 			next_echo_card := &game_state.queue.echo[0]
