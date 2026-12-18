@@ -45,7 +45,7 @@ TRAIT_INFO := [Trait]TraitInfo {
 		"Specialist",
 		{"-1 Echo queue slot.", "Max 1 card per type each", "turn. Echoes have +50%", "power."},
 	},
-	.GLASS_CANNON   = {"Glass Cannon", {"Take +25% damage.", "Enemies drop +50% Echo", "Shards."}},
+	.GLASS_CANNON   = {"Glass Cannon", {"Take +25% more damage.", "Enemies drop +50% Echo", "Shards."}},
 }
 
 has_trait :: proc(game_state: ^GameState, trait: Trait) -> bool {

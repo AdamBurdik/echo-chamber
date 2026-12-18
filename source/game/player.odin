@@ -314,6 +314,11 @@ damage_player :: proc(game_state: ^GameState, damage: i32) {
 		return
 	}
 
+	multiplier: f32 = 1
+	if has_trait(game_state, .GLASS_CANNON) {
+		multiplier *= 1.25
+	}
+
 	player := &game_state.player
 
 	if player.health <= 0 {
@@ -321,7 +326,7 @@ damage_player :: proc(game_state: ^GameState, damage: i32) {
 	}
 
 	player.hit_overlay_t = PLAYER_HIT_TINT_DURATION
-	player.health -= damage
+	player.health -= i32(f32(damage) * multiplier)
 
 	if player.health <= 0 {
 		player.health = 0

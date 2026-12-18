@@ -43,7 +43,12 @@ save_game_progress :: proc(game_state: ^GameState) {
 }
 
 give_echo_shards :: proc(game_state: ^GameState, amount: i32) {
-	game_state.progress.echo_shards += amount
+	multiplier: f32 = 1
+	if has_trait(game_state, .GLASS_CANNON) {
+		multiplier *= 1.5
+	}
+
+	game_state.progress.echo_shards += i32(f32(amount) * multiplier)
 	save_game_progress(game_state)
 
 }
