@@ -2,38 +2,38 @@ package level_editor
 
 import "../game"
 import "core:fmt"
+import "core:log"
 import "core:strings"
 import rl "vendor:raylib"
-import "core:reflect"
 
 ModalType :: enum {
-	None,
-	EntranceExit,
-	Levels,
-	SaveLevelAs,
-	Triggers,
-	TrigerList,
+	NONE,
+	ENTRANCE_EXIT,
+	LEVELS,
+	SAVE_LEVEL_AS,
+	TRIGGERS,
+	TRIGGER_LIST,
 }
 
 show_entrance_exit_modal :: proc(state: ^LevelEditorState) {
-	state.modal = .EntranceExit
+	state.modal = .ENTRANCE_EXIT
 }
 
 show_levels_modal :: proc(state: ^LevelEditorState) {
-	state.modal = .Levels
+	state.modal = .LEVELS
 	load_all_levels(state)
 }
 
 show_save_level_as_modal :: proc(state: ^LevelEditorState) {
-	state.modal = .SaveLevelAs
+	state.modal = .SAVE_LEVEL_AS
 }
 
 show_triggers_modal :: proc(state: ^LevelEditorState) {
-	state.modal = .Triggers
+	state.modal = .TRIGGERS
 }
 
 show_trigger_list_modal :: proc(state: ^LevelEditorState) {
-	state.modal = .TrigerList
+	state.modal = .TRIGGER_LIST
 }
 
 draw_entrance_exit_modal :: proc(state: ^LevelEditorState) {
@@ -67,7 +67,7 @@ draw_entrance_exit_modal :: proc(state: ^LevelEditorState) {
 			},
 			strings.clone_to_cstring(fmt.tprintf("%v", dir), context.temp_allocator),
 		) {
-			state.modal = .None
+			state.modal = .NONE
 			if old_entrance, exists := &state.exits[state.tile_pos]; exists {
 				game.delete_level_exit(old_entrance)
 			}
@@ -104,7 +104,12 @@ draw_levels_modal :: proc(state: ^LevelEditorState) {
 	rl.DrawRectangleRec({x, y, width, height}, game.COLOR_DEEP_NIGHT)
 
 	for level, i in state.levels {
-		rect := rl.Rectangle{15 + x, 15 + y + f32(i * 50), width - 40, 50}
+		scrolled_index := i32(i) - state.scroll_index
+		if scrolled_index < 0 || scrolled_index > 8 {
+			continue
+		}
+
+		rect := rl.Rectangle{15 + x, 15 + y + f32(scrolled_index * 50), width - 40, 50}
 
 		if level == state.current_level_id {
 			rl.DrawRectangleRec(rect, game.COLOR_ECHO_FG)
@@ -123,7 +128,7 @@ draw_levels_modal :: proc(state: ^LevelEditorState) {
 		rl.DrawTextEx(
 			rl.GetFontDefault(),
 			strings.clone_to_cstring(level, context.temp_allocator),
-			{20 + x, 20 + y + f32(i * 50)},
+			{20 + x, 20 + y + f32(scrolled_index * 50)},
 			40,
 			2,
 			rl.WHITE,
@@ -264,16 +269,16 @@ draw_modal :: proc(state: ^LevelEditorState) {
 	)
 
 	switch state.modal {
-	case .None:
-	case .EntranceExit:
+	case .NONE:
+	case .ENTRANCE_EXIT:
 		draw_entrance_exit_modal(state)
-	case .Levels:
+	case .LEVELS:
 		draw_levels_modal(state)
-	case .SaveLevelAs:
+	case .SAVE_LEVEL_AS:
 		draw_save_level_as_modal(state)
-	case .Triggers:
+	case .TRIGGERS:
 		draw_triggers_modal(state)
-	case .TrigerList:
+	case .TRIGGER_LIST:
 		draw_trigger_list_modal(state)
 	}
 }
@@ -282,8 +287,20 @@ update_modal :: proc(state: ^LevelEditorState) {
 	if rl.IsKeyPressed(rl.KeyboardKey.ESCAPE) {
 		close_modal(state)
 	}
+
+	if state.modal == .LEVELS {
+		scroll := rl.GetMouseWheelMoveV().y
+		state.scroll_index -= i32(scroll)
+		if state.scroll_index < 0 {
+			state.scroll_index = 0
+	}
+
+		// if i32(len(state.levels)) - state.scroll_index < 8 {
+		// 	state.scroll_index += 1
+		// } 
+	}
 }
 
 close_modal :: proc(state: ^LevelEditorState) {
-	state.modal = .None
+	state.modal = .NONE
 }

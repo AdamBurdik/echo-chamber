@@ -34,6 +34,7 @@ LevelEditorState :: struct {
 	submitted_text:         string,
 	can_level_be_generated: bool,
 	trigger_list_coord:     game.Coord,
+	scroll_index:           i32,
 }
 
 state: LevelEditorState = {
@@ -41,7 +42,7 @@ state: LevelEditorState = {
 	placing_tile_id  = -1,
 	placing_wall_id  = -1,
 	zoom_level       = 1,
-	modal            = .None,
+	modal            = .NONE,
 	current_level_id = "",
 	submitted_text   = "",
 }
@@ -201,7 +202,7 @@ init :: proc(working_directory: string) {
 
 update :: proc() {
 	// --- Update ---
-	if state.modal == .None {
+	if state.modal == .NONE {
 		update_side_panel(&state)
 		update_level(&state)
 	} else {
@@ -216,7 +217,7 @@ update :: proc() {
 
 	draw_level(&state)
 	draw_side_panel(&state)
-	if state.modal != .None {
+	if state.modal != .NONE {
 		draw_modal(&state)
 	}
 

@@ -33,6 +33,7 @@ GameplayState :: struct {
 	// This keeps count of how many exits have not generated level yet
 	// Used for avoiding dead ends
 	non_explored_branches:           i32,
+	last_discarded_cards:            [4]CardActionType,
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
@@ -130,7 +131,7 @@ start_run :: proc(game_state: ^GameState) {
 	game_state.trait_set = {}
 	game_state.player = create_player()
 	game_state.gameplay_state = GameplayState {
-		moved_card_index = -1,
+		moved_card_index      = -1,
 		non_explored_branches = 1,
 	}
 	game_state.controls = {
@@ -157,4 +158,11 @@ restart_run :: proc(game_state: ^GameState) {
 	delete(game_state.queue.selected)
 	delete(game_state.queue.echo)
 	start_run(game_state)
+}
+
+push_discarded_card :: proc(gameplay: ^GameplayState, card_type: CardActionType) {
+	for i := len(gameplay.last_discarded_cards) - 1; i > 0; i -= 1 {
+		gameplay.last_discarded_cards[i] = gameplay.last_discarded_cards[i - 1]
+	}
+	gameplay.last_discarded_cards[0] = card_type
 }

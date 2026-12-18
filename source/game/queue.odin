@@ -562,12 +562,18 @@ update_drag :: proc(game_state: ^GameState, mouse_x, mouse_y: f32) {
 		case .Horizontal:
 			if gs.moved_distance < -50 {
 				if in_selected {
+					card := game_state.queue.selected[gs.moved_card_index]
+					if action_type, ok := get_card_action_type(card); ok {
+						push_discarded_card(gs, action_type)
+					}
 					ordered_remove(&game_state.queue.selected, int(gs.moved_card_index))
 				} else {
-					ordered_remove(
-						&game_state.queue.stack,
-						int(gs.moved_card_index - selected_count),
-					)
+					idx := int(gs.moved_card_index - selected_count)
+					card := game_state.queue.stack[idx]
+					if action_type, ok := get_card_action_type(card); ok {
+						push_discarded_card(gs, action_type)
+					}
+					ordered_remove(&game_state.queue.stack, idx)
 				}
 			}
 		case .Vertical:
