@@ -383,28 +383,30 @@ draw_queue :: proc(game_state: ^GameState) {
 	}
 }
 
-handle_card_click :: proc(queue: ^Queue, card: ^Card) {
+handle_card_click :: proc(game_state: ^GameState, card: ^Card) {
 	moved := card^
 	moved.is_hovered = false
 
 	if moved.is_selected {
 		moved.is_selected = false
-		for _, i in queue.selected {
-			if &queue.selected[i] == card {
-				ordered_remove(&queue.selected, i)
+		for _, i in game_state.queue.selected {
+			if &game_state.queue.selected[i] == card {
+				ordered_remove(&game_state.queue.selected, i)
 				break
 			}
 		}
-		inject_at(&queue.stack, 0, moved)
+		inject_at(&game_state.queue.stack, 0, moved)
 	} else {
-		moved.is_selected = true
-		for _, i in queue.stack {
-			if &queue.stack[i] == card {
-				ordered_remove(&queue.stack, i)
-				break
+		if is_card_selectable(game_state, card) {
+			moved.is_selected = true
+			for _, i in game_state.queue.stack {
+				if &game_state.queue.stack[i] == card {
+					ordered_remove(&game_state.queue.stack, i)
+					break
+				}
 			}
+			append(&game_state.queue.selected, moved)
 		}
-		append(&queue.selected, moved)
 	}
 }
 
@@ -438,24 +440,24 @@ begin_press :: proc(
 
 // Moves the dragged card to the nearest slot, switching between
 // selected and stack when it is dragged past the edge of its own list
-reorder_dragged_card :: proc(queue: ^Queue, gs: ^GameplayState, mouse_y: f32) {
-	selected_count := len(queue.selected)
-	idx := int(gs.moved_card_index)
+reorder_dragged_card :: proc(game_state: ^GameState, mouse_y: f32) {
+	selected_count := len(game_state.queue.selected)
+	idx := int(game_state.gameplay_state.moved_card_index)
 	in_selected := idx < selected_count
 
-	held_center := mouse_y - gs.grab_offset_y + CARD_HEIGHT / 2
+	held_center := mouse_y - game_state.gameplay_state.grab_offset_y + CARD_HEIGHT / 2
 
 	if in_selected {
 		// Dragged above the top selected card: move to the stack
 		if held_center < selected_slot_y(selected_count - 1) {
-			moved := queue.selected[idx]
-			ordered_remove(&queue.selected, idx)
+			moved := game_state.queue.selected[idx]
+			ordered_remove(&game_state.queue.selected, idx)
 			moved.is_selected = false
-			new_selected := len(queue.selected)
+			new_selected := len(game_state.queue.selected)
 
 			to := 0
 			best := f32(1e9)
-			for m in 0 ..= len(queue.stack) {
+			for m in 0 ..= len(game_state.queue.stack) {
 				d := abs(stack_slot_y(new_selected, m) + CARD_HEIGHT / 2 - held_center)
 				if d < best {
 					best = d
@@ -463,8 +465,8 @@ reorder_dragged_card :: proc(queue: ^Queue, gs: ^GameplayState, mouse_y: f32) {
 				}
 			}
 
-			inject_at(&queue.stack, to, moved)
-			gs.moved_card_index = i32(new_selected + to)
+			inject_at(&game_state.queue.stack, to, moved)
+			game_state.gameplay_state.moved_card_index = i32(new_selected + to)
 			return
 		}
 
@@ -480,18 +482,23 @@ reorder_dragged_card :: proc(queue: ^Queue, gs: ^GameplayState, mouse_y: f32) {
 		}
 
 		if to != idx {
-			moved := queue.selected[idx]
-			ordered_remove(&queue.selected, idx)
-			inject_at(&queue.selected, to, moved)
-			gs.moved_card_index = i32(to)
+			moved := game_state.queue.selected[idx]
+			if is_card_selectable(game_state, &moved) {
+				ordered_remove(&game_state.queue.selected, idx)
+				inject_at(&game_state.queue.selected, to, moved)
+				game_state.gameplay_state.moved_card_index = i32(to)
+			}
 		}
 	} else {
 		from := idx - selected_count
 
 		// Dragged below the bottom stack slot: move to selected
 		if held_center > stack_slot_y(selected_count, 0) + CARD_HEIGHT {
-			moved := queue.stack[from]
-			ordered_remove(&queue.stack, from)
+			moved := game_state.queue.stack[from]
+			if !is_card_selectable(game_state, &moved) {
+				return
+			}
+			ordered_remove(&game_state.queue.stack, from)
 			moved.is_selected = true
 
 			to := 0
@@ -504,15 +511,15 @@ reorder_dragged_card :: proc(queue: ^Queue, gs: ^GameplayState, mouse_y: f32) {
 				}
 			}
 
-			inject_at(&queue.selected, to, moved)
-			gs.moved_card_index = i32(to)
+			inject_at(&game_state.queue.selected, to, moved)
+			game_state.gameplay_state.moved_card_index = i32(to)
 			return
 		}
 
 		// Reorder inside stack
 		to := from
 		best := f32(1e9)
-		for m in 0 ..< len(queue.stack) {
+		for m in 0 ..< len(game_state.queue.stack) {
 			d := abs(stack_slot_y(selected_count, m) + CARD_HEIGHT / 2 - held_center)
 			if d < best {
 				best = d
@@ -521,10 +528,10 @@ reorder_dragged_card :: proc(queue: ^Queue, gs: ^GameplayState, mouse_y: f32) {
 		}
 
 		if to != from {
-			moved := queue.stack[from]
-			ordered_remove(&queue.stack, from)
-			inject_at(&queue.stack, to, moved)
-			gs.moved_card_index = i32(to + selected_count)
+			moved := game_state.queue.stack[from]
+			ordered_remove(&game_state.queue.stack, from)
+			inject_at(&game_state.queue.stack, to, moved)
+			game_state.gameplay_state.moved_card_index = i32(to + selected_count)
 		}
 	}
 }
@@ -549,13 +556,10 @@ update_drag :: proc(game_state: ^GameState, mouse_x, mouse_y: f32) {
 		switch gs.drag_axis {
 		case .None:
 			if in_selected {
-				handle_card_click(
-					&game_state.queue,
-					&game_state.queue.selected[gs.moved_card_index],
-				)
+				handle_card_click(game_state, &game_state.queue.selected[gs.moved_card_index])
 			} else {
 				handle_card_click(
-					&game_state.queue,
+					game_state,
 					&game_state.queue.stack[gs.moved_card_index - selected_count],
 				)
 			}
@@ -589,7 +593,7 @@ update_drag :: proc(game_state: ^GameState, mouse_x, mouse_y: f32) {
 		gs.is_moving_card = true
 	case .Vertical:
 		gs.is_moving_card = true
-		reorder_dragged_card(&game_state.queue, gs, mouse_y)
+		reorder_dragged_card(game_state, mouse_y)
 	}
 }
 

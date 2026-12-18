@@ -35,7 +35,7 @@ TRAIT_INFO := [Trait]TraitInfo {
 	.ANCHOR_POINT   = {
 		"Anchor Point",
 		{
-			"Cards remember the tile",
+			"Echo cards remember the tile",
 			"they were played from.",
 			"Standing there grants",
 			"+100% power.",
@@ -207,4 +207,13 @@ get_trait_element_count :: proc(game_state: ^GameState) -> i32 {
 	}
 
 	return amount
+}
+
+has_echo_card_been_player_at :: proc(game_state: ^GameState, target: Coord) -> bool {
+	for coord in game_state.gameplay_state.echo_cards_played_at {
+		if coord == target {
+			return true
+		}
+	}
+	return false
 }

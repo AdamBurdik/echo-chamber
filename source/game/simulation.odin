@@ -19,12 +19,12 @@ played_card_count: i32 = 0
 
 execute_curse_card :: proc(card: ^Card, game_state: ^GameState) {
 	#partial switch card.curse {
-		case .BACKFIRE:
-			damage_player(game_state, CURSE_BACKFIRE_AMOUNT)
-		case .SLIP:
-			jump_player(game_state, game_state.player.direction, -1)
-		case .SPIN:
-			turn(&game_state.player, get_oposite_direction(game_state.player.direction))
+	case .BACKFIRE:
+		damage_player(game_state, CURSE_BACKFIRE_AMOUNT)
+	case .SLIP:
+		jump_player(game_state, game_state.player.direction, -1)
+	case .SPIN:
+		turn(&game_state.player, get_oposite_direction(game_state.player.direction))
 	}
 }
 
@@ -34,45 +34,51 @@ execute_card :: proc(card: ^Card, game_state: ^GameState) {
 		return
 	}
 
-	for action in card.actions {
-		switch act in action {
-		case ActionMove:
-			jump_player(game_state, game_state.player.direction, act.distance)
-			rotation_streak = 0
-			hp_to_drain := count_curse_cards(game_state, .DRAIN) * CURSE_DRAIN_AMOUNT
-			if hp_to_drain > 0 {
-				damage_player(game_state, hp_to_drain)
-			}
-			
-		case ActionInstantHeal:
-			heal_player(game_state, act.amount)
-			rotation_streak = 0
-		case ActionRegen:
-			rotation_streak = 0
-		case ActionRotate:
-			rotate_player(game_state, act.anti_clockwise)
-			rotation_streak += 1
+	multiplier: f32 = 1
+	if card.is_echo &&
+	   has_trait(game_state, .ANCHOR_POINT) &&
+	   has_echo_card_been_player_at(game_state, game_state.player.grid_pos) {
+		// +100% power for echo cards - Anchor Point trait
+		multiplier *= 2
+	}
 
-			if rotation_streak > 3 {
-				player_say(game_state, "spin me right round")
-				rotation_streak = 0
-			}
-
-		case ActionSlash:
-			slash_player(game_state, act.amount)
-			rotation_streak = 0
-		case ActionSpinAttack:
-			spin_attack(game_state, act.damage)
-			rotation_streak = 0
-		case ActionSpikeTrap:
-			player := &game_state.player
-			dir_vector := get_direction_vector(player.direction)
-			dx := i32(dir_vector.x)
-			dy := i32(dir_vector.y)
-
-			forward := Coord{player.grid_pos.x + i32(dx), player.grid_pos.y + i32(dy)}
-			place_spikes(game_state, forward)
+	switch act in card.action {
+	case ActionMove:
+		jump_player(game_state, game_state.player.direction, act.distance)
+		rotation_streak = 0
+		hp_to_drain := count_curse_cards(game_state, .DRAIN) * CURSE_DRAIN_AMOUNT
+		if hp_to_drain > 0 {
+			damage_player(game_state, hp_to_drain)
 		}
+
+	case ActionInstantHeal:
+		heal_player(game_state, i32(f32(act.amount) * multiplier))
+		rotation_streak = 0
+	case ActionRegen:
+		rotation_streak = 0
+	case ActionRotate:
+		rotate_player(game_state, act.anti_clockwise)
+		rotation_streak += 1
+
+		if rotation_streak > 3 {
+			player_say(game_state, "spin me right round")
+			rotation_streak = 0
+		}
+
+	case ActionSlash:
+		slash_player(game_state, i32(f32(act.amount) * multiplier))
+		rotation_streak = 0
+	case ActionSpinAttack:
+		spin_attack(game_state, i32(f32(act.damage) * multiplier))
+		rotation_streak = 0
+	case ActionSpikeTrap:
+		player := &game_state.player
+		dir_vector := get_direction_vector(player.direction)
+		dx := i32(dir_vector.x)
+		dy := i32(dir_vector.y)
+
+		forward := Coord{player.grid_pos.x + i32(dx), player.grid_pos.y + i32(dy)}
+		place_spikes(game_state, forward)
 	}
 }
 
@@ -90,8 +96,10 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 			next_echo_card := &game_state.queue.echo[0]
 			next_echo_card.echo_cooldown -= 1
 		}
+
+		// Append player position to list of player echo cards
+		append(&game_state.gameplay_state.echo_cards_played_at, game_state.player.grid_pos)
 	} else {
-		delete(card.actions)
 		delete(card.lines)
 		played_card_count += 1
 	}

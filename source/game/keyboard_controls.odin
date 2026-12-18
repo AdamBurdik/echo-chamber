@@ -173,16 +173,18 @@ update_gameplay_queue_controls :: proc(game_state: ^GameState, dt: f32) {
 			selected_index := int(controls.selected_card_index) - len(selected^)
 			if selected_index >= 0 && selected_index < len(stack^) {
 				card := stack^[selected_index]
-				ordered_remove(stack, selected_index)
-				card.is_selected = true
-				append(selected, card)
+				if is_card_selectable(game_state, &card) {
+					ordered_remove(stack, selected_index)
+					card.is_selected = true
+					append(selected, card)
 
-				new_max := i32(len(stack^) + len(selected^) - 1)
-				if controls.selected_card_index == i32(len(selected^) - 1) {
-					controls.selected_card_index = math.min(
-						controls.selected_card_index + 1,
-						new_max,
-					)
+					new_max := i32(len(stack^) + len(selected^) - 1)
+					if controls.selected_card_index == i32(len(selected^) - 1) {
+						controls.selected_card_index = math.min(
+							controls.selected_card_index + 1,
+							new_max,
+						)
+					}
 				}
 			}
 		}

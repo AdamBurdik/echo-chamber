@@ -66,7 +66,7 @@ CardAction :: union {
 Card :: struct {
 	icon:          CardIcon,
 	lines:         [dynamic]string,
-	actions:       [dynamic]CardAction,
+	action:        CardAction,
 	is_selected:   bool,
 	is_echo:       bool,
 	is_hovered:    bool,
@@ -98,6 +98,7 @@ get_icon_texture :: proc(icon: CardIcon) -> rl.Texture {
 		return spikes_icon_texture
 	case CardIcon.SWORD:
 		return sword_icon_texture
+
 	}
 
 	panic("unhandled CardIcon type")
@@ -111,11 +112,7 @@ give_card :: proc(game_state: ^GameState, card: Card) {
 }
 
 get_card_action_type :: proc(card: Card) -> (CardActionType, bool) {
-	if len(card.actions) == 0 {
-		return .NONE, false
-	}
-
-	switch _ in card.actions[0] {
+	switch _ in card.action {
 	case ActionMove:
 		return .MOVE, true
 	case ActionRotate:
@@ -129,4 +126,16 @@ get_card_action_type :: proc(card: Card) -> (CardActionType, bool) {
 	}
 
 	return .NONE, false
+}
+
+is_card_selectable :: proc(game_state: ^GameState, target: ^Card) -> bool {
+	if has_trait(game_state, .SPECIALIST) {
+		for &card in game_state.queue.selected {
+			if card.action == target.action {
+				return false
+			}
+		}
+	}
+
+	return true	
 }

@@ -44,7 +44,6 @@ pick_from_pool :: proc(pool: [dynamic]Card) -> Card {
 	for card, i in pool {
 		if i != chosen {
 			delete(card.lines)
-			delete(card.actions)
 		}
 	}
 	return pool[chosen]
@@ -57,7 +56,7 @@ make_move_card :: proc(game_state: ^GameState) -> Card {
 	move_card := Card {
 		icon    = .ARROW,
 		lines   = slice.clone_to_dynamic([]string{"Move 1 tile", "forward"}),
-		actions = {ActionMove{distance = 1}},
+		action = ActionMove{distance = 1},
 	}
 
 	if !was_recently_discarded(game_state, .MOVE) {
@@ -72,7 +71,6 @@ make_move_card :: proc(game_state: ^GameState) -> Card {
 	if len(pool) > 0 {
 		for card in fallback {
 			delete(card.lines)
-			delete(card.actions)
 		}
 		return pick_from_pool(pool)
 	}
@@ -87,12 +85,12 @@ make_rotate_card :: proc(game_state: ^GameState) -> Card {
 		Card {
 			icon = .CLOCKWISE,
 			lines = slice.clone_to_dynamic([]string{"Rotate right"}),
-			actions = {ActionRotate{anti_clockwise = false}},
+			action = ActionRotate{anti_clockwise = false},
 		},
 		Card {
 			icon = .ANTI_CLOCKWISE,
 			lines = slice.clone_to_dynamic([]string{"Rotate left"}),
-			actions = {ActionRotate{anti_clockwise = true}},
+			action = ActionRotate{anti_clockwise = true},
 		},
 	}
 
@@ -105,7 +103,6 @@ make_rotate_card :: proc(game_state: ^GameState) -> Card {
 	if len(pool) > 0 {
 		for card in fallback {
 			delete(card.lines)
-			delete(card.actions)
 		}
 		return pick_from_pool(pool)
 	}
@@ -120,7 +117,7 @@ make_combat_card :: proc(game_state: ^GameState) -> Card {
 		Card {
 			icon = .SWORD,
 			lines = slice.clone_to_dynamic([]string{"Attack forward", "30HP"}),
-			actions = {ActionSlash{amount = 30}},
+			action = ActionSlash{amount = 30},
 		},
 	)
 
@@ -130,7 +127,7 @@ make_combat_card :: proc(game_state: ^GameState) -> Card {
 			Card {
 				icon = .SWORD,
 				lines = slice.clone_to_dynamic([]string{"Spin attack", "30 HP"}),
-				actions = {ActionSpinAttack{damage = 30}},
+				action = ActionSpinAttack{damage = 30},
 			},
 		)
 	}
@@ -146,12 +143,12 @@ make_tactical_card :: proc(game_state: ^GameState) -> Card {
 		Card {
 			icon = .CLOCKWISE,
 			lines = slice.clone_to_dynamic([]string{"Rotate right"}),
-			actions = {ActionRotate{anti_clockwise = false}},
+			action = ActionRotate{anti_clockwise = false},
 		},
 		Card {
 			icon = .ANTI_CLOCKWISE,
 			lines = slice.clone_to_dynamic([]string{"Rotate left"}),
-			actions = {ActionRotate{anti_clockwise = true}},
+			action = ActionRotate{anti_clockwise = true},
 		},
 	}
 
@@ -167,7 +164,7 @@ make_tactical_card :: proc(game_state: ^GameState) -> Card {
 			Card {
 				icon = .SPIKES,
 				lines = slice.clone_to_dynamic([]string{"Place spike trap", "10 HP"}),
-				actions = {ActionSpikeTrap{}},
+				action = ActionSpikeTrap{},
 			},
 		)
 	}
@@ -175,7 +172,6 @@ make_tactical_card :: proc(game_state: ^GameState) -> Card {
 	if len(pool) > 0 {
 		for card in fallback {
 			delete(card.lines)
-			delete(card.actions)
 		}
 		return pick_from_pool(pool)
 	}
@@ -208,7 +204,7 @@ give_end_turn_cards :: proc(game_state: ^GameState, player_card_amount: i32) {
 			Card {
 				icon = .HEART,
 				lines = slice.clone_to_dynamic([]string{"Instant heal", "30HP"}),
-				actions = {ActionInstantHeal{amount = 30}},
+				action = ActionInstantHeal{amount = 30},
 			},
 		)
 		amount_to_give -= 1

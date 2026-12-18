@@ -34,6 +34,9 @@ GameplayState :: struct {
 	// Used for avoiding dead ends
 	non_explored_branches:           i32,
 	last_discarded_cards:            [4]CardActionType,
+
+	// Used for anchor point trait
+	echo_cards_played_at:            [dynamic]Coord,
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
