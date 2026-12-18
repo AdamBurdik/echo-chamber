@@ -11,12 +11,15 @@ LevelEditorState :: struct {
 	is_placing_entrance:    bool,
 	is_placing_spawn:       bool,
 	is_placing_trigger:     bool,
+	is_placing_entity:      bool,
+	placing_entity_type:    game.EnemyType,
 	placing_trigger:        game.LevelTrigger,
 	tiles:                  map[game.Coord]game.Tile,
 	walls:                  map[game.Coord]game.Wall,
 	entrances:              map[game.Coord]game.LevelEntrance,
 	exits:                  map[game.Coord]game.LevelExit,
 	spawns:                 map[game.Coord]game.LevelSpawn,
+	entities:               map[game.Coord]game.Enemy,
 	triggers:               [dynamic]game.LevelTrigger,
 	camera_offset:          rl.Vector2,
 	is_moving_camera:       bool,
@@ -35,16 +38,19 @@ LevelEditorState :: struct {
 	can_level_be_generated: bool,
 	trigger_list_coord:     game.Coord,
 	scroll_index:           i32,
+	selected_entity_index:  i32,
+	direction:              game.CardinalDirection,
 }
 
 state: LevelEditorState = {
-	is_running       = true,
-	placing_tile_id  = -1,
-	placing_wall_id  = -1,
-	zoom_level       = 1,
-	modal            = .NONE,
-	current_level_id = "",
-	submitted_text   = "",
+	is_running            = true,
+	placing_tile_id       = -1,
+	placing_wall_id       = -1,
+	zoom_level            = 1,
+	modal                 = .NONE,
+	current_level_id      = "",
+	submitted_text        = "",
+	selected_entity_index = -1,
 }
 
 color_to_style :: proc(c: rl.Color) -> i32 {

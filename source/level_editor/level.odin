@@ -133,6 +133,20 @@ draw_level :: proc(state: ^LevelEditorState) {
 			{0, 255, 255, 100},
 		)
 	}
+	for coord, &enemy in state.entities {
+		x := f32(coord.x * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.x
+		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
+
+		texture := game.get_enemy_texture(&enemy)
+
+		rl.DrawTextureEx(
+			texture,
+			{x, y},
+			0,
+			TILE_SCALE * state.zoom_level,
+			rl.WHITE,
+		)
+	}
 }
 
 update_level :: proc(state: ^LevelEditorState) {
@@ -204,6 +218,7 @@ update_level :: proc(state: ^LevelEditorState) {
 			delete_key(&state.spawns, {grid_x, grid_y})
 		}
 	}
+
 	if state.is_placing_trigger {
 		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 			state.placing_trigger.coord = {grid_x, grid_y}
@@ -211,6 +226,20 @@ update_level :: proc(state: ^LevelEditorState) {
 		} else if rl.IsMouseButtonReleased(rl.MouseButton.RIGHT) {
 			state.trigger_list_coord = {grid_x, grid_y}
 			show_trigger_list_modal(state)
+		}
+	}
+	if state.is_placing_entity {
+		// Entity placing
+		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
+			state.entities[{grid_x, grid_y}] = {
+				coord      = {grid_x, grid_y},
+				type       = state.placing_entity_type,
+				direction  = state.direction,
+				health     = 999999,
+				max_health = 999999,
+			}
+		} else if rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
+			delete_key(&state.entities, {grid_x, grid_y})
 		}
 	}
 

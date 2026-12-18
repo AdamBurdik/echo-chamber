@@ -13,6 +13,7 @@ ModalType :: enum {
 	SAVE_LEVEL_AS,
 	TRIGGERS,
 	TRIGGER_LIST,
+	ENTITY_LIST,
 }
 
 show_entrance_exit_modal :: proc(state: ^LevelEditorState) {
@@ -34,6 +35,10 @@ show_triggers_modal :: proc(state: ^LevelEditorState) {
 
 show_trigger_list_modal :: proc(state: ^LevelEditorState) {
 	state.modal = .TRIGGER_LIST
+}
+
+show_entity_list_modal :: proc(state: ^LevelEditorState) {
+	state.modal = .ENTITY_LIST
 }
 
 draw_entrance_exit_modal :: proc(state: ^LevelEditorState) {
@@ -262,6 +267,65 @@ draw_trigger_list_modal :: proc(state: ^LevelEditorState) {
 	}
 }
 
+draw_entity_list_modal :: proc(state: ^LevelEditorState) {
+	width: f32 = 790
+	height: f32 = 240
+	x: f32 = (f32(rl.GetScreenWidth()) - width) / 2
+	y: f32 = (f32(rl.GetScreenHeight()) - height) / 2
+
+	rl.DrawRectangleRec({x, y, width, height}, game.COLOR_DEEP_NIGHT)
+
+	entity_x: f32 = x + 20
+	entity_y: f32 = y + 20
+
+	for type, i in game.EnemyType {
+		texture := game.get_enemy_type_texture(type)
+		texture_width := f32(texture.width * 4)
+		texture_height := f32(texture.height * 4)
+
+		rl.DrawTextureEx(texture, {entity_x, entity_y}, 0, 4, rl.WHITE)
+
+		rec := rl.Rectangle{entity_x - 5, entity_y - 5, texture_width + 10, texture_height + 10}
+
+		if rl.CheckCollisionPointRec(rl.GetMousePosition(), rec) {
+			rl.DrawRectangleLinesEx(rec, 4, rl.ORANGE)
+			if rl.IsMouseButtonPressed(.LEFT) {
+				state.selected_entity_index = i32(i)
+			}
+		}
+		if state.selected_entity_index == i32(i) {
+			rl.DrawRectangleLinesEx(rec, 4, rl.RED)
+		}
+
+		entity_x += texture_width + 20
+	}
+
+	if rl.GuiButton({x + 20, y + 140, 150, 80}, "Left") {
+		state.placing_entity_type = game.EnemyType(state.selected_entity_index)
+		state.is_placing_entity = true
+		state.direction = .LEFT
+		close_modal(state)
+	}
+	if rl.GuiButton({x + 190, y + 140, 150, 80}, "Right") {
+		state.placing_entity_type = game.EnemyType(state.selected_entity_index)
+		state.is_placing_entity = true
+		state.direction = .RIGHT
+		close_modal(state)
+	}
+	if rl.GuiButton({x + 190 * 2, y + 140, 150, 80}, "Up") {
+		state.placing_entity_type = game.EnemyType(state.selected_entity_index)
+		state.is_placing_entity = true
+		state.direction = .UP
+		close_modal(state)
+	}
+	if rl.GuiButton({x + 190 * 3, y + 140, 150, 80}, "Down") {
+		state.placing_entity_type = game.EnemyType(state.selected_entity_index)
+		state.is_placing_entity = true
+		state.direction = .DOWN
+		close_modal(state)
+	}
+}
+
 draw_modal :: proc(state: ^LevelEditorState) {
 	rl.DrawRectangleRec(
 		{0, 0, f32(rl.GetScreenWidth()), f32(rl.GetScreenHeight())},
@@ -280,6 +344,8 @@ draw_modal :: proc(state: ^LevelEditorState) {
 		draw_triggers_modal(state)
 	case .TRIGGER_LIST:
 		draw_trigger_list_modal(state)
+	case .ENTITY_LIST:
+		draw_entity_list_modal(state)
 	}
 }
 
@@ -293,11 +359,11 @@ update_modal :: proc(state: ^LevelEditorState) {
 		state.scroll_index -= i32(scroll)
 		if state.scroll_index < 0 {
 			state.scroll_index = 0
-	}
+		}
 
 		// if i32(len(state.levels)) - state.scroll_index < 8 {
 		// 	state.scroll_index += 1
-		// } 
+		// }
 	}
 }
 

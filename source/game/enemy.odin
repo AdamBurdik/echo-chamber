@@ -96,6 +96,24 @@ get_enemy_texture :: proc(enemy: ^Enemy) -> rl.Texture {
 	panic("Unhandled EnemyType case")
 }
 
+get_enemy_type_texture :: proc(type: EnemyType) -> rl.Texture {
+	switch type {
+	case .GOBLIN:
+		return goblin_idle.front
+	case .SLIME_FULL:
+		return slime_full.front
+	case .SLIME_HALF:
+		return slime_half.front
+	case .SLIME_QUARTER:
+		return slime_quarter.front
+	case .CULTIST:
+		return cultist_idle.front
+	case .VILLAGER:
+		return villager_idle.front
+	}
+	panic("Unhandled EnemyType case")
+}
+
 get_kill_xp_amount :: proc(enemy: ^Enemy) -> i32 {
 	type := enemy.type
 

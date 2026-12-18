@@ -98,6 +98,17 @@ load_level :: proc(state: ^LevelEditorState) {
 	// Triggers
 	state.triggers = slice.clone_to_dynamic(level.triggers)
 
+	// Entities
+	for entity in level.entities {
+		state.entities[entity.coord] = {
+			type       = entity.type,
+			coord      = entity.coord,
+			direction  = entity.direction,
+			health     = entity.health,
+			max_health = entity.max_health,
+		}
+	}
+
 	state.can_level_be_generated = level.can_be_generated
 }
 
@@ -159,6 +170,22 @@ save_level :: proc(state: ^LevelEditorState) {
 
 	// Triggers
 	level.triggers = state.triggers[:]
+
+	// Entities
+	entities := make([dynamic]game.LevelEntity, 0, len(state.entities), context.temp_allocator)
+	for _, entity in state.entities {
+		append(
+			&entities,
+			game.LevelEntity {
+				type = entity.type,
+				coord = entity.coord,
+				direction = entity.direction,
+				health = entity.health,
+				max_health = entity.max_health,
+			},
+		)
+	}
+	level.entities = entities[:]
 
 	opts := json.Marshal_Options {
 		pretty = true,
