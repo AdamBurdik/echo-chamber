@@ -160,6 +160,12 @@ generate_connected_level :: proc(
 		}
 	}
 
+	// Lootable spawns
+	// TODO: Make 1 per level, random etc.
+	for spawn in level.lootable_spawns {
+		cached_level.lootables[spawn.coord] = .CRYSTAL
+	}
+
 	exit_to_previous.next_level = strings.clone(previous_level_id)
 	exit_to_previous.entrance_id = strings.clone(previous_entrance_id)
 	exit_to_previous.is_generated = true

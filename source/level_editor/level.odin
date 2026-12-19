@@ -139,12 +139,21 @@ draw_level :: proc(state: ^LevelEditorState) {
 
 		texture := game.get_enemy_texture(&enemy)
 
-		rl.DrawTextureEx(
-			texture,
-			{x, y},
-			0,
-			TILE_SCALE * state.zoom_level,
-			rl.WHITE,
+		rl.DrawTextureEx(texture, {x, y}, 0, TILE_SCALE * state.zoom_level, rl.WHITE)
+	}
+
+	for coord, spawn in state.lootable_spawns {
+		x := f32(coord.x * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.x
+		y := f32(coord.y * TILE_SIZE * TILE_SCALE) * state.zoom_level + state.camera_offset.y
+
+		rl.DrawRectangleRec(
+			{x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level},
+			{255, 0, 255, 50},
+		)
+		rl.DrawRectangleLinesEx(
+			{x, y, TILE_SIZE_SCALED * state.zoom_level, TILE_SIZE_SCALED * state.zoom_level},
+			SELECTED_OUTLINE_THICHKNESS,
+			{255, 0, 255, 100},
 		)
 	}
 }
@@ -240,6 +249,16 @@ update_level :: proc(state: ^LevelEditorState) {
 			}
 		} else if rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
 			delete_key(&state.entities, {grid_x, grid_y})
+		}
+	}
+	if state.is_placing_lootable_spawn {
+		// Lootable spawn placing
+		if rl.IsMouseButtonDown(rl.MouseButton.LEFT) {
+			state.lootable_spawns[{grid_x, grid_y}] = {
+				coord = {grid_x, grid_y},
+			}
+		} else if rl.IsMouseButtonDown(rl.MouseButton.RIGHT) {
+			delete_key(&state.lootable_spawns, {grid_x, grid_y})
 		}
 	}
 

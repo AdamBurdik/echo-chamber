@@ -41,6 +41,7 @@ CachedLevel :: struct {
 	triggers:    []LevelTrigger,
 	spawns:      map[Coord]LevelSpawn,
 	traps:       map[Coord]LevelTrap,
+	lootables:   map[Coord]CachedLootableType,
 	is_explored: bool,
 }
 
@@ -51,6 +52,10 @@ CachedLevelExit :: struct {
 	entrance_id:  string,
 	direction:    CardinalDirection,
 	is_generated: bool,
+}
+
+CachedLootableType :: enum {
+	CRYSTAL,
 }
 
 Board :: struct {
@@ -154,6 +159,34 @@ draw_wall :: proc(game_state: ^GameState, coord: Coord, level: ^CachedLevel) {
 	draw_wall_texture(wall.type, {x, y})
 }
 
+draw_lootables :: proc(game_state: ^GameState, coord: Coord, level: ^CachedLevel) {
+	lootable, exists := level.lootables[coord]
+	if !exists {
+		return
+	}
+
+	grid_x := coord.x
+	grid_y := coord.y
+
+	x :=
+		BOARD_ORIGIN.x +
+		f32((grid_x - game_state.player.grid_pos.x) * TILE_SIZE) +
+		game_state.board.camera_offset.x
+	y :=
+		BOARD_ORIGIN.y +
+		f32((grid_y - game_state.player.grid_pos.y) * TILE_SIZE) +
+		game_state.board.camera_offset.y
+
+	// TODO: Add switch for more lootable things
+	rl.DrawTextureEx(
+		blue_crystal,
+		{x, y - 6},
+		0,
+		1,
+		rl.WHITE,
+	)
+}
+
 draw_board :: proc(game_state: ^GameState) {
 	surrounding := get_surrounding_coords(game_state.player.grid_pos, BOARD_RENDER_DISTANCE)
 	level := get_current_level(game_state)
@@ -161,6 +194,7 @@ draw_board :: proc(game_state: ^GameState) {
 	for coord in surrounding {
 		draw_tile(game_state, coord, level)
 		draw_wall(game_state, coord, level)
+		draw_lootables(game_state, coord, level)
 	}
 }
 
@@ -193,8 +227,8 @@ is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool =
 		triggers := get_triggers_at(coord, game_state)
 		for trigger in triggers {
 			#partial switch trigger.type {
-				case .BLOCK_ENEMY:
-					return false
+			case .BLOCK_ENEMY:
+				return false
 			}
 		}
 

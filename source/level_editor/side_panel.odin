@@ -29,6 +29,7 @@ deselect_all_shit :: proc(state: ^LevelEditorState) {
 	state.placing_wall_id = -1
 	state.is_placing_entrance = false
 	state.is_placing_spawn = false
+	state.is_placing_lootable_spawn = false
 }
 
 draw_tiles :: proc(state: ^LevelEditorState) {
@@ -181,6 +182,11 @@ draw_buttons :: proc(state: ^LevelEditorState) {
 	if rl.GuiButton({x, y + 180, 200, 70}, "Entities") {
 		deselect_all_shit(state)
 		show_entity_list_modal(state)
+	}
+
+	if rl.GuiButton({x + 220, y + 180, 200, 70}, "Lootable") {
+		deselect_all_shit(state)
+		state.is_placing_lootable_spawn = true
 	}
 }
 

@@ -27,6 +27,7 @@ ASSETS_EFFECTS_ECHO_EXPLOSION := #load_directory("../../assets/effects/echo_expl
 ASSETS_TRAPS := #load_directory("../../assets/traps")
 ASSETS_UI := #load_directory("../../assets/ui")
 ASSETS_SHADERS := #load_directory("../../assets/shaders")
+ASSETS_LOOTABLE := #load_directory("../../assets/lootable")
 
 // Color pallete
 COLOR_VOID :: rl.Color{13, 12, 21, 255}
@@ -125,6 +126,9 @@ icon: rl.Image
 // Shaders
 echo_explosion_shader: rl.Shader
 
+// Lootable
+blue_crystal: rl.Texture
+
 DirectionalEntity :: struct {
 	front: rl.Texture,
 	back:  rl.Texture,
@@ -182,6 +186,7 @@ init_assets :: proc() {
 	add_assets("traps", ASSETS_TRAPS)
 	add_assets("ui", ASSETS_UI)
 	add_assets("shaders", ASSETS_SHADERS)
+	add_assets("lootable", ASSETS_LOOTABLE)
 }
 
 load_assets :: proc() {
@@ -245,6 +250,8 @@ load_assets :: proc() {
 	blocked_overlay = load_texture("ui/blocked_overlay.png")
 
 	echo_explosion_shader = load_shader("shaders/echo_explosion_shader.fs")
+
+	blue_crystal = load_texture("lootable/blue_crystal.png")
 }
 
 // load_texture :: proc(bytes: []u8) -> rl.Texture {

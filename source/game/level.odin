@@ -23,6 +23,7 @@ Level :: struct {
 	entities:         []LevelEntity,
 	triggers:         []LevelTrigger,
 	spawns:           []LevelSpawn,
+	lootable_spawns:  []LevelLootableSpawn,
 }
 
 LevelTile :: struct {
@@ -77,6 +78,10 @@ LevelSpawn :: struct {
 	coord: Coord,
 }
 
+LevelLootableSpawn :: struct {
+	coord: Coord,
+}
+
 TrapType :: enum {
 	SPIKES,
 }
@@ -90,7 +95,6 @@ LevelEntrancePair :: struct {
 	level:    ^Level,
 	entrance: ^LevelEntrance,
 }
-
 
 cache_level :: proc(level: ^Level) -> CachedLevel {
 	tiles: map[Coord]Tile

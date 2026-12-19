@@ -43,6 +43,7 @@ clear_level :: proc(state: ^LevelEditorState) {
 	clear(&state.entrances)
 	clear(&state.spawns)
 	clear(&state.triggers)
+	clear(&state.lootable_spawns)
 
 }
 
@@ -107,6 +108,11 @@ load_level :: proc(state: ^LevelEditorState) {
 			health     = entity.health,
 			max_health = entity.max_health,
 		}
+	}
+	
+	// Lootable spawns
+	for spawn in level.lootable_spawns {
+		state.lootable_spawns[spawn.coord] = {spawn.coord}
 	}
 
 	state.can_level_be_generated = level.can_be_generated
@@ -186,6 +192,18 @@ save_level :: proc(state: ^LevelEditorState) {
 		)
 	}
 	level.entities = entities[:]
+
+	// Lootable spawns
+	lootable_spawns := make(
+		[dynamic]game.LevelLootableSpawn,
+		0,
+		len(state.lootable_spawns),
+		context.temp_allocator,
+	)
+	for _, spawn in state.lootable_spawns {
+		append(&lootable_spawns, game.LevelLootableSpawn{coord = spawn.coord})
+	}
+	level.lootable_spawns = lootable_spawns[:]
 
 	opts := json.Marshal_Options {
 		pretty = true,
