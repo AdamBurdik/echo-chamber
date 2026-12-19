@@ -23,8 +23,10 @@ ASSETS_HALF_IDLE_SLIME := #load_directory("../../assets/slime/full/idle")
 ASSETS_QUARTER_IDLE_SLIME := #load_directory("../../assets/slime/full/idle")
 ASSETS_EFFECTS_SLASH := #load_directory("../../assets/effects/slash")
 ASSETS_EFFECTS_SUMMONING_CIRCLE := #load_directory("../../assets/effects/summoning_circle")
+ASSETS_EFFECTS_ECHO_EXPLOSION := #load_directory("../../assets/effects/echo_explosion")
 ASSETS_TRAPS := #load_directory("../../assets/traps")
 ASSETS_UI := #load_directory("../../assets/ui")
+ASSETS_SHADERS := #load_directory("../../assets/shaders")
 
 // Color pallete
 COLOR_VOID :: rl.Color{13, 12, 21, 255}
@@ -109,6 +111,7 @@ villager_idle: DirectionalEntity
 // Effects
 slash_effect: AnimationFrames
 summoning_circle_effect: AnimationFrames
+echo_explosion_effect: AnimationFrames
 
 // Traps
 spike_trap: rl.Texture
@@ -118,6 +121,9 @@ market_element_bg: rl.Texture
 blocked_overlay: rl.Texture
 
 icon: rl.Image
+
+// Shaders
+echo_explosion_shader: rl.Shader
 
 DirectionalEntity :: struct {
 	front: rl.Texture,
@@ -172,8 +178,10 @@ init_assets :: proc() {
 	add_assets("villager_idle", ASSETS_IDLE_PLAYER)
 	add_assets("effects_slash", ASSETS_EFFECTS_SLASH)
 	add_assets("effects_summoning_circle", ASSETS_EFFECTS_SUMMONING_CIRCLE)
+	add_assets("effects_echo_explosion", ASSETS_EFFECTS_ECHO_EXPLOSION)
 	add_assets("traps", ASSETS_TRAPS)
 	add_assets("ui", ASSETS_UI)
+	add_assets("shaders", ASSETS_SHADERS)
 }
 
 load_assets :: proc() {
@@ -229,11 +237,14 @@ load_assets :: proc() {
 
 	slash_effect = load_frames("effects_slash")
 	summoning_circle_effect = load_frames("effects_summoning_circle")
+	echo_explosion_effect = load_frames("effects_echo_explosion")
 
 	spike_trap = load_texture("traps/spikes.png")
 
 	market_element_bg = load_texture("ui/market_element.png")
 	blocked_overlay = load_texture("ui/blocked_overlay.png")
+
+	echo_explosion_shader = load_shader("shaders/echo_explosion_shader.fs")
 }
 
 // load_texture :: proc(bytes: []u8) -> rl.Texture {
@@ -339,4 +350,14 @@ draw_wall_texture :: proc(wall_id: i32, pos: rl.Vector2, scale: f32 = 1.0) {
 	}
 
 	rl.DrawTexturePro(wall_atlas, sprite_rect, dest_rect, {0, 0}, 0.0, rl.WHITE)
+}
+
+load_shader :: proc(fs_name: string) -> rl.Shader {
+	data := get_asset_data(fs_name)
+	fs_code := strings.clone_to_cstring(string(data), context.temp_allocator)
+	return rl.LoadShaderFromMemory(nil, fs_code)
+}
+
+unload_assets :: proc() {
+	rl.UnloadShader(echo_explosion_shader)
 }

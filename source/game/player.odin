@@ -133,13 +133,39 @@ draw_player :: proc(game_state: ^GameState) {
 			COLOR_CHARTREUSE,
 		)
 	}
+
+	if game_state.gameplay_state.echo_explosion_state == .ANIMATION {
+		frame_index := i32(
+			map_range(
+				game_state.gameplay_state.echo_explosion_animation_t,
+				0,
+				f32(echo_explosion_effect.frame_count),
+			),
+		)
+		// Flip the index so the animation is in reverse (which is the correct way, so its not reversed... yeah)
+		flipped_index := echo_explosion_effect.frame_count - 1 - frame_index
+
+		effect := echo_explosion_effect.frames[flipped_index]
+
+		rl.DrawTextureEx(
+			effect,
+			{player_center.x - f32(effect.width) / 2, player_center.y - f32(effect.height) / 2},
+			0,
+			1,
+			rl.WHITE,
+		)
+	}
 }
 
 update_player :: proc(dt: f32, game_state: ^GameState) {
 	player := &game_state.player
 
 	if game_state.player.is_jumping {
-		game_state.player.jump_t = min(1.0, game_state.player.jump_t + dt / PLAYER_JUMP_DURATION)
+		game_state.player.jump_t = min(
+			1.0,
+			game_state.player.jump_t +
+			dt / (PLAYER_JUMP_DURATION * game_state.gameplay_state.simulation_speed),
+		)
 		t := game_state.player.jump_t
 
 		remaining := 1.0 - ease_in_out_cubic(t)
@@ -183,7 +209,8 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 	}
 
 	if player.is_slashing || player.is_spin_slashing {
-		player.slashing_t += dt / PLAYER_SLASHING_DURATION
+		player.slashing_t +=
+			dt / (PLAYER_SLASHING_DURATION * game_state.gameplay_state.simulation_speed)
 
 		if player.slashing_t >= 1 {
 			player.is_slashing = false

@@ -3,10 +3,8 @@ package game
 import "base:runtime"
 import "core:fmt"
 import "core:log"
-import "core:math"
 import random "core:math/rand"
 import "core:strings"
-import "core:text/regex/virtual_machine"
 
 generate_level_id :: proc(level_id: string, allocator := context.allocator) -> string {
 	num := random.int32_range(0, 70051) // This number was decided by my classmate, just fyi

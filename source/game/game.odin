@@ -5,7 +5,7 @@ package game
 import "core:c"
 import "core:fmt"
 import "core:log"
-import "core:strings"
+import random "core:math/rand"
 import rl "vendor:raylib"
 
 
@@ -24,30 +24,35 @@ virtual_texture: rl.RenderTexture
 game_state: GameState
 
 GameState :: struct {
-	scene:                 Scene,
-	gameplay_state:        GameplayState,
-	market_state:          MarketState,
-	trait_selection_state: TraitSelectionState,
-	main_menu_state:       MainMenuState,
-	board:                 Board,
-	queue:                 Queue,
-	player:                Player,
-	progress:              GameProgress,
+	scene:                  Scene,
+	market_state:           MarketState,
+	gameplay_state:         GameplayState,
+	trait_selection_state:  TraitSelectionState,
+	main_menu_state:        MainMenuState,
+	board:                  Board,
+	queue:                  Queue,
+	player:                 Player,
+	progress:               GameProgress,
 
 	// Transition
-	is_transitioning:      bool,
-	transition_t:          f32,
-	next_transition_scene: Scene,
-	transition_run:        bool,
+	is_transitioning:       bool,
+	transition_t:           f32,
+	next_transition_scene:  Scene,
+	transition_run:         bool,
 
 	// Traits
-	trait_set:             bit_set[Trait],
+	trait_set:              bit_set[Trait],
 
 	// Keyboard controls
-	controls:              ControlsState,
+	controls:               ControlsState,
 
 	// Market instances
-	instances:             map[i32][6]Unlockable,
+	instances:              map[i32][6]Unlockable,
+
+	// Screen shaking
+	screen_shake_t:         f32,
+	screen_shake_duration:  f32,
+	screen_shake_intensity: f32,
 }
 
 init :: proc() {
@@ -97,6 +102,8 @@ update :: proc() {
 	if rl.IsKeyPressed(rl.KeyboardKey.F5) {
 		transition_to_trait_selection(&game_state)
 	}
+
+	update_effects(dt, &game_state)
 
 	switch game_state.scene {
 	case .MAIN_MENU:
@@ -150,54 +157,44 @@ update :: proc() {
 		scale, offset := view_transform()
 		sourceRec := rl.Rectangle{0, 0, VIRTUAL_WIDTH, -VIRTUAL_HEIGHT}
 		destRec := rl.Rectangle{offset.x, offset.y, VIRTUAL_WIDTH * scale, VIRTUAL_HEIGHT * scale}
-		rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, {0, 0}, 0, rl.WHITE)
+		if game_state.screen_shake_t > 0 {
+			destRec.x += game_state.screen_shake_intensity * f32(random.int32_range(-1, 1))
+			destRec.y += game_state.screen_shake_intensity * f32(random.int32_range(-1, 1))
+		}
+
+		if game_state.screen_shake_t > 0 {
+			rl.BeginShaderMode(echo_explosion_shader)
+			rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, {0, 0}, 0, rl.WHITE)
+			rl.EndShaderMode()
+		} else {
+			rl.DrawTexturePro(virtual_texture.texture, sourceRec, destRec, {0, 0}, 0, rl.WHITE)
+		}
 
 		when ODIN_DEBUG {
-			rl.DrawText(
-				strings.clone_to_cstring(
-					fmt.tprintf(
-						"Player pos: %d; %d",
-						game_state.player.grid_pos.x,
-						game_state.player.grid_pos.y,
-					),
-					allocator = context.temp_allocator,
+			debug_lines := [?]cstring {
+				fmt.ctprintf(
+					"Player pos: %d; %d",
+					game_state.player.grid_pos.x,
+					game_state.player.grid_pos.y,
 				),
-				10,
-				10,
-				30,
-				rl.GREEN,
-			)
-			rl.DrawText(
-				strings.clone_to_cstring(
-					fmt.tprintf("Level id: %s", game_state.board.current_level_id),
+				fmt.ctprintf("Level id: %s", game_state.board.current_level_id),
+				fmt.ctprintf("Cached levels: %d", len(game_state.board.cached_levels)),
+				fmt.ctprintf(
+					"Non Explored Branches: %d",
+					game_state.gameplay_state.non_explored_branches,
 				),
-				10,
-				40,
-				30,
-				rl.GREEN,
-			)
-			rl.DrawText(
-				strings.clone_to_cstring(
-					fmt.tprintf("Cached levels: %d", len(game_state.board.cached_levels)),
-				),
-				10,
-				70,
-				30,
-				rl.GREEN,
-			)
-			rl.DrawText(
-				strings.clone_to_cstring(
-					fmt.tprintf(
-						"Non Explored Branches: %d",
-						game_state.gameplay_state.non_explored_branches,
-					),
-				),
-				10,
-				110,
-				30,
-				rl.GREEN,
-			)
-			rl.DrawFPS(10, 150)
+				fmt.ctprintf("Stack capacity: %d", get_stack_capacity(&game_state)),
+				fmt.ctprintf("Echo capacity: %d", get_echo_capacity(&game_state)),
+				fmt.ctprintf("FPS: %d", rl.GetFPS()),
+			}
+
+			y: i32 = 10
+			line_height: i32 = 25
+
+			for line in debug_lines {
+				rl.DrawText(line, 10, y, 20, rl.GREEN)
+				y += line_height
+			}
 		}
 	}
 

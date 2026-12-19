@@ -4,6 +4,8 @@ import "core:log"
 import math "core:math"
 import random "core:math/rand"
 
+SIMULATION_COOLDOWN: f32 : 1 // in seconds
+
 CULTIST_MIN_SUMMON_DISTNACE :: 5
 CULTIST_MAX_SUMMON_DISTNACE :: 7
 CULTIST_SUMMONING_DURATION :: 3
@@ -278,6 +280,12 @@ update_echo_queue :: proc(game_state: ^GameState) {
 }
 
 tick_simulation :: proc(game_state: ^GameState) {
+	if game_state.gameplay_state.echo_explosion_scheduled {
+		game_state.gameplay_state.echo_explosion_scheduled = false
+		start_echo_explosion(game_state)
+		return
+	}
+
 	if len(game_state.queue.selected) < 1 {
 		is_simulation_running = false
 		simulation_cooldown = 0
@@ -293,6 +301,22 @@ tick_simulation :: proc(game_state: ^GameState) {
 	process_card(&card, game_state)
 
 	tick_enemies(game_state)
+
+	if i32(len(game_state.queue.echo)) >= get_echo_capacity(game_state) {
+		game_state.gameplay_state.echo_explosion_scheduled = true
+		return
+	}
+}
+
+tick_echo_explosion :: proc(game_state: ^GameState) {
+	if len(game_state.queue.echo) < 1 {
+		stop_echo_explosion(game_state)
+		return
+	}
+
+	card := pop_front(&game_state.queue.echo)
+
+	execute_card(&card, game_state)
 }
 
 update_simulation :: proc(dt: f32, game_state: ^GameState) {
@@ -300,11 +324,20 @@ update_simulation :: proc(dt: f32, game_state: ^GameState) {
 		return
 	}
 
-	simulation_cooldown -= dt
+	if game_state.gameplay_state.echo_explosion_state == .EXECUTION {
+		simulation_cooldown -= dt
 
-	if simulation_cooldown <= 0 {
-		tick_simulation(game_state)
-		simulation_cooldown += 1.0 // 1 second
+		if simulation_cooldown <= 0 {
+			tick_echo_explosion(game_state)
+			simulation_cooldown += SIMULATION_COOLDOWN / 2
+		}
+	} else {
+		simulation_cooldown -= dt
+
+		if simulation_cooldown <= 0 {
+			tick_simulation(game_state)
+			simulation_cooldown += SIMULATION_COOLDOWN
+		}
 	}
 }
 

@@ -37,6 +37,15 @@ GameplayState :: struct {
 
 	// Used for anchor point trait
 	echo_cards_played_at:            [dynamic]Coord,
+
+	// Echo explosion
+	// TODO: Comment
+	echo_explosion_state:            EchoExplosionState,
+	echo_explosion_animation_t:      f32,
+	echo_explosion_scheduled:        bool,
+
+	// Simulation
+	simulation_speed:                f32,
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
@@ -95,6 +104,29 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 		}
 		if rl.IsKeyPressed(rl.KeyboardKey.F6) {
 			give_random_curse(game_state)
+		}
+		if rl.IsKeyPressed(rl.KeyboardKey.F7) {
+			card := make_move_card(game_state)
+			card.is_echo = true
+			card.echo_cooldown = 10
+			give_echo_card(game_state, card)
+		}
+	}
+
+	// Echo explosion
+	if game_state.gameplay_state.echo_explosion_state == .ANIMATION {
+		game_state.gameplay_state.echo_explosion_animation_t -=
+			dt / ECHO_EXPLOSION_ANIMATIONS_SPEED
+		if game_state.gameplay_state.echo_explosion_animation_t <= 0 {
+			// Damage all enemies in range
+			damage_all_enemies_in_range(game_state, game_state.player.grid_pos, 2, ECHO_EXPLOSION_DAMAGE)
+
+
+			game_state.gameplay_state.echo_explosion_state = .EXECUTION
+			game_state.gameplay_state.echo_explosion_animation_t = 0
+			is_simulation_running = true
+			simulation_cooldown = 0
+			start_screen_shake(game_state, 60, 1.5)
 		}
 	}
 }

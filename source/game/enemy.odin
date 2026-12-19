@@ -1,6 +1,7 @@
 package game
 
 import "base:runtime"
+import "core:c"
 import "core:fmt"
 import "core:log"
 import math "core:math"
@@ -351,4 +352,13 @@ get_all_enemies_in_threat_budget :: proc(
 	}
 
 	return all
+}
+
+damage_all_enemies_in_range :: proc(game_state: ^GameState, center: Coord, range: i32, damage: i32) {
+	for coord in get_surrounding_coords(center, range) {
+		exist, enemy := get_enemy_at(game_state, coord)
+		if exist {
+			damage_enemy(enemy, game_state, damage)
+		}
+	}
 }
