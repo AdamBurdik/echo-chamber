@@ -54,8 +54,8 @@ make_move_card :: proc(game_state: ^GameState) -> Card {
 	fallback := make([dynamic]Card, context.temp_allocator)
 
 	move_card := Card {
-		icon    = .ARROW,
-		lines   = slice.clone_to_dynamic([]string{"Move 1 tile", "forward"}),
+		icon = .ARROW,
+		lines = slice.clone_to_dynamic([]string{"Move 1 tile", "forward"}),
 		action = ActionMove{distance = 1},
 	}
 
@@ -65,8 +65,35 @@ make_move_card :: proc(game_state: ^GameState) -> Card {
 		append(&fallback, move_card)
 	}
 
-	// Future unlockable:
-	// if has_unlockable(game_state, .DASH) { ... }
+	if has_unlockable(game_state, .DASH) {
+		append(
+			&pool,
+			Card {
+				icon = .ARROW,
+				lines = slice.clone_to_dynamic([]string{"Move 2 tiles", "forward"}),
+				action = ActionMove{distance = 2},
+			},
+		)
+	}
+
+	if has_unlockable(game_state, .SIDESTEP) {
+		append(
+			&pool,
+			Card {
+				icon = .ARROW,
+				lines = slice.clone_to_dynamic([]string{"Move 1 tile left", "without turning"}),
+				action = ActionSidestep{true},
+			},
+		)
+		append(
+			&pool,
+			Card {
+				icon = .ARROW,
+				lines = slice.clone_to_dynamic([]string{"Move 1 tile right", "without turning"}),
+				action = ActionSidestep{false},
+			},
+		)
+	}
 
 	if len(pool) > 0 {
 		for card in fallback {

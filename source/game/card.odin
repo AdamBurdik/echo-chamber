@@ -30,6 +30,10 @@ ActionMove :: struct {
 	distance: i32,
 }
 
+ActionSidestep :: struct {
+	direction: bool, // True = Left, False = Right
+}
+
 ActionInstantHeal :: struct {
 	amount: i32,
 }
@@ -61,6 +65,7 @@ CardAction :: union {
 	ActionSlash,
 	ActionSpikeTrap,
 	ActionSpinAttack,
+	ActionSidestep,
 }
 
 Card :: struct {
@@ -123,6 +128,8 @@ get_card_action_type :: proc(card: Card) -> (CardActionType, bool) {
 		return .REGEN, true
 	case ActionSlash, ActionSpinAttack, ActionSpikeTrap:
 		return .NONE, false
+	case ActionSidestep:
+		return .MOVE, true
 	}
 
 	return .NONE, false

@@ -55,6 +55,18 @@ execute_card :: proc(card: ^Card, game_state: ^GameState) {
 		if hp_to_drain > 0 {
 			damage_player(game_state, hp_to_drain)
 		}
+	case ActionSidestep:
+		original_dir := game_state.player.direction
+		side_dir := get_rotated_direction(original_dir, act.direction)
+		jump_player(game_state, side_dir, 1)
+		game_state.player.direction = original_dir
+
+		rotation_streak = 0
+		hp_to_drain := count_curse_cards(game_state, .DRAIN) * CURSE_DRAIN_AMOUNT
+		if hp_to_drain > 0 {
+			damage_player(game_state, hp_to_drain)
+		}
+
 
 	case ActionInstantHeal:
 		heal_player(game_state, i32(f32(act.amount) * multiplier))
