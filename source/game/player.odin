@@ -181,21 +181,22 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 			game_state.player.jump_t = 0.0
 			game_state.player.jump_start_offset = {0, 0}
 
+			target_pos := game_state.player.target_grid_pos
+
 			// Check exits
-			exists, exit := get_level_exit_at(game_state.player.target_grid_pos, game_state)
+			exists, exit := get_level_exit_at(target_pos, game_state)
 			if exists {
 				transition_to_level(game_state, exit.next_level, exit.entrance_id)
 			}
 
 			// Check triggers
-			for trigger in get_triggers_at(game_state.player.target_grid_pos, game_state) {
+			for trigger in get_triggers_at(target_pos, game_state) {
 				#partial switch trigger.type {
 				case .ENTER_MARKET:
 					game_state.market_state.current_instance_id = trigger.market_instance_id
 					transition_to_market(game_state)
 				}
 			}
-
 			// Check traps
 			trap_exists, trap := get_trap_at(game_state, game_state.player.target_grid_pos)
 			if trap_exists {
@@ -203,6 +204,17 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 				case .SPIKES:
 					damage_player(game_state, SPIKE_TRAP_DAMAGE)
 					delete_trap(game_state, game_state.player.target_grid_pos)
+				}
+			}
+
+			// Check lootables
+			lootable_exist, lootable := get_lootable_at(game_state, target_pos)
+			if lootable_exist {
+				switch lootable {
+				case .CRYSTAL:
+					open_crystal_opening_modal(game_state)
+					level := get_current_level(game_state)
+					delete_key(&level.lootables, target_pos)
 				}
 			}
 		}

@@ -46,9 +46,23 @@ GameplayState :: struct {
 
 	// Simulation
 	simulation_speed:                f32,
+
+	// Crystal opening
+	is_crystal_opening:              bool,
+	crystal_opening_timer:           f32,
+	crystal_opening_transition_t:    f32,
+	crystal_opening_revealed:        bool,
+	spark_spawn_cooldown:            f32,
+	sparks:                          [MAX_SPARKS]Spark,
+	crystal_opening_reward:          Reward,
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
+	if game_state.gameplay_state.is_crystal_opening {
+		update_crystal_opening_modal(dt, game_state)
+		return
+	}
+
 	update_gameplay_controls(game_state, dt)
 
 	player := &game_state.player
@@ -111,6 +125,9 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 			card.echo_cooldown = 10
 			give_echo_card(game_state, card)
 		}
+		if rl.IsKeyPressed(rl.KeyboardKey.F8) {
+			open_crystal_opening_modal(game_state)
+		}
 	}
 
 	// Echo explosion
@@ -119,7 +136,12 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 			dt / ECHO_EXPLOSION_ANIMATIONS_SPEED
 		if game_state.gameplay_state.echo_explosion_animation_t <= 0 {
 			// Damage all enemies in range
-			damage_all_enemies_in_range(game_state, game_state.player.grid_pos, 2, ECHO_EXPLOSION_DAMAGE)
+			damage_all_enemies_in_range(
+				game_state,
+				game_state.player.grid_pos,
+				2,
+				ECHO_EXPLOSION_DAMAGE,
+			)
 
 
 			game_state.gameplay_state.echo_explosion_state = .EXECUTION
@@ -153,6 +175,10 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 	rl.DrawTexture(backdrop_texture, 0, 0, rl.WHITE)
 	draw_hud(game_state)
 	draw_gameplay_controls(game_state)
+
+	if game_state.gameplay_state.is_crystal_opening {
+		draw_crystal_opening_modal(game_state)
+	}
 }
 
 calculate_initial_threat_level :: proc(game_state: ^GameState) -> i32 {
@@ -200,4 +226,15 @@ push_discarded_card :: proc(gameplay: ^GameplayState, card_type: CardActionType)
 		gameplay.last_discarded_cards[i] = gameplay.last_discarded_cards[i - 1]
 	}
 	gameplay.last_discarded_cards[0] = card_type
+}
+
+open_crystal_opening_modal :: proc(game_state: ^GameState) {
+	game_state.gameplay_state.is_crystal_opening = true
+	game_state.gameplay_state.crystal_opening_timer = 0
+	game_state.gameplay_state.crystal_opening_transition_t = 0
+	game_state.gameplay_state.crystal_opening_revealed = false
+	game_state.gameplay_state.spark_spawn_cooldown = 0
+	game_state.gameplay_state.sparks = {}
+	game_state.gameplay_state.crystal_opening_reward = generate_random_reward(game_state)
+	spawn_random_sparks(game_state)
 }

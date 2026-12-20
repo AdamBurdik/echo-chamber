@@ -24,6 +24,9 @@ ASSETS_QUARTER_IDLE_SLIME := #load_directory("../../assets/slime/full/idle")
 ASSETS_EFFECTS_SLASH := #load_directory("../../assets/effects/slash")
 ASSETS_EFFECTS_SUMMONING_CIRCLE := #load_directory("../../assets/effects/summoning_circle")
 ASSETS_EFFECTS_ECHO_EXPLOSION := #load_directory("../../assets/effects/echo_explosion")
+ASSETS_EFFECTS_SPARK1 := #load_directory("../../assets/effects/spark1")
+ASSETS_EFFECTS_SPARK2 := #load_directory("../../assets/effects/spark2")
+ASSETS_EFFECTS_SPARK3 := #load_directory("../../assets/effects/spark3")
 ASSETS_TRAPS := #load_directory("../../assets/traps")
 ASSETS_UI := #load_directory("../../assets/ui")
 ASSETS_SHADERS := #load_directory("../../assets/shaders")
@@ -113,6 +116,9 @@ villager_idle: DirectionalEntity
 slash_effect: AnimationFrames
 summoning_circle_effect: AnimationFrames
 echo_explosion_effect: AnimationFrames
+spark1_effect: AnimationFrames
+spark2_effect: AnimationFrames
+spark3_effect: AnimationFrames
 
 // Traps
 spike_trap: rl.Texture
@@ -120,6 +126,7 @@ spike_trap: rl.Texture
 // UI
 market_element_bg: rl.Texture
 blocked_overlay: rl.Texture
+crystal_opening_frame_texture: rl.Texture
 
 icon: rl.Image
 
@@ -183,6 +190,9 @@ init_assets :: proc() {
 	add_assets("effects_slash", ASSETS_EFFECTS_SLASH)
 	add_assets("effects_summoning_circle", ASSETS_EFFECTS_SUMMONING_CIRCLE)
 	add_assets("effects_echo_explosion", ASSETS_EFFECTS_ECHO_EXPLOSION)
+	add_assets("effects_spark1", ASSETS_EFFECTS_SPARK1)
+	add_assets("effects_spark2", ASSETS_EFFECTS_SPARK2)
+	add_assets("effects_spark3", ASSETS_EFFECTS_SPARK3)
 	add_assets("traps", ASSETS_TRAPS)
 	add_assets("ui", ASSETS_UI)
 	add_assets("shaders", ASSETS_SHADERS)
@@ -243,11 +253,15 @@ load_assets :: proc() {
 	slash_effect = load_frames("effects_slash")
 	summoning_circle_effect = load_frames("effects_summoning_circle")
 	echo_explosion_effect = load_frames("effects_echo_explosion")
+	spark1_effect = load_frames("effects_spark1")
+	spark2_effect = load_frames("effects_spark2")
+	spark3_effect = load_frames("effects_spark3")
 
 	spike_trap = load_texture("traps/spikes.png")
 
 	market_element_bg = load_texture("ui/market_element.png")
 	blocked_overlay = load_texture("ui/blocked_overlay.png")
+	crystal_opening_frame_texture = load_texture("ui/crystal_opening_frame.png")
 
 	echo_explosion_shader = load_shader("shaders/echo_explosion_shader.fs")
 

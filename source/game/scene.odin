@@ -31,6 +31,7 @@ switch_scene :: proc(game_state: ^GameState, scene: Scene) {
 			moved_card_index = -1,
 			threat_budget = calculate_initial_threat_level(game_state),
 			simulation_speed = 1,
+			is_crystal_opening = false,
 		}
 	case .DEATH_SCREEN:
 	case .MARKET:

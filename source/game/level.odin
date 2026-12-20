@@ -377,6 +377,12 @@ get_trap_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, LevelTrap) {
 	return exists, trap
 }
 
+get_lootable_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, CachedLootableType) {
+	level := get_current_level(game_state)
+	lootable, exists := level.lootables[coord]
+	return exists, lootable
+}
+
 delete_trap :: proc(game_state: ^GameState, coord: Coord) {
 	level := get_current_level(game_state)
 	delete_key(&level.traps, coord)
