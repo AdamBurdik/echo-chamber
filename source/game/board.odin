@@ -238,6 +238,11 @@ is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool =
 		}
 	}
 
+	lootable, exist := get_current_level(game_state).lootables[coord]
+	if exist {
+		return false
+	}
+
 	return true
 }
 
