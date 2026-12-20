@@ -190,6 +190,10 @@ give_end_turn_cards :: proc(game_state: ^GameState, player_card_amount: i32) {
 	if player_card_amount >= 3 {amount_to_give += 1}
 	if player_card_amount >= 5 {amount_to_give += 2}
 
+	if has_unlockable(game_state, .HEAD_START) {
+		amount_to_give += 1
+	}
+
 	situation, _ := get_situation(game_state)
 	health_pct := f32(game_state.player.health) / f32(game_state.player.max_health)
 

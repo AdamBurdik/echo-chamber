@@ -246,21 +246,6 @@ is_tile_walkable :: proc(game_state: ^GameState, coord: Coord, is_player: bool =
 	return true
 }
 
-place_spikes :: proc(game_state: ^GameState, coord: Coord) {
-	exists, enemy := get_enemy_at(game_state, coord)
-	if exists {
-		// When enemy is on the target, dont place trap and immediately damage enemy
-		damage_enemy(enemy, game_state, SPIKE_TRAP_DAMAGE)
-		return
-	}
-
-	level := get_current_level(game_state)
-	level.traps[coord] = {
-		coord = coord,
-		type  = .SPIKES,
-	}
-}
-
 get_exit_in_level :: proc(
 	level: ^CachedLevel,
 	exit_id: string,

@@ -87,8 +87,9 @@ TrapType :: enum {
 }
 
 LevelTrap :: struct {
-	coord: Coord,
-	type:  TrapType,
+	coord:  Coord,
+	type:   TrapType,
+	health: i32,
 }
 
 LevelEntrancePair :: struct {
@@ -339,6 +340,9 @@ spawn_level_to_board :: proc(game_state: ^GameState, level_id: string, entrance_
 
 		give_echo_shards(game_state, ECHO_SHARDS_ON_LEVEL_DISCOVERY)
 		give_xp(game_state, XP_ON_LEVEL_DISCOVERY)
+		if has_unlockable(game_state, .FIRST_AID) {
+			heal_player(game_state, UNLOCKABLE_FIRST_AID_HEAL_AMOUNT)
+		}
 	}
 }
 
@@ -371,9 +375,9 @@ get_triggers_at :: proc(
 	return all
 }
 
-get_trap_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, LevelTrap) {
+get_trap_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, ^LevelTrap) {
 	level := get_current_level(game_state)
-	trap, exists := level.traps[coord]
+	trap, exists := &level.traps[coord]
 	return exists, trap
 }
 
@@ -383,9 +387,16 @@ get_lootable_at :: proc(game_state: ^GameState, coord: Coord) -> (bool, CachedLo
 	return exists, lootable
 }
 
-delete_trap :: proc(game_state: ^GameState, coord: Coord) {
+attemp_to_delete_trap :: proc(game_state: ^GameState, coord: Coord) {
 	level := get_current_level(game_state)
-	delete_key(&level.traps, coord)
+	trap_exists, trap := get_trap_at(game_state, coord)
+	if !trap_exists {
+		return
+	}
+	trap.health -= 1
+	if trap.health <= 0 {
+		delete_key(&level.traps, coord)
+	}
 }
 
 clone_level :: proc(src: ^Level, allocator := context.allocator) -> Level {

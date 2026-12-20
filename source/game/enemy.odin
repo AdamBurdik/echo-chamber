@@ -221,7 +221,7 @@ update_enemy :: proc(dt: f32, game_state: ^GameState, enemy: ^Enemy) {
 				switch trap.type {
 				case .SPIKES:
 					damage_enemy(enemy, game_state, SPIKE_TRAP_DAMAGE)
-					delete_trap(game_state, enemy.coord)
+					attemp_to_delete_trap(game_state, enemy.coord)
 				}
 			}
 		}
@@ -311,7 +311,7 @@ damage_enemy :: proc(enemy: ^Enemy, game_state: ^GameState, damage: i32) {
 	if (enemy.health <= 0) {
 		enemy.is_dead = true
 		give_xp(game_state, get_kill_xp_amount(enemy))
-		give_echo_shards(game_state, ECHO_SHARDS_ON_KILL)
+		give_echo_shards(game_state, ECHO_SHARDS_ON_KILL * UNLOCKABLE_GREED_BONUS_AMOUNT)
 		return
 	}
 

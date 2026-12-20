@@ -203,7 +203,7 @@ update_player :: proc(dt: f32, game_state: ^GameState) {
 				switch trap.type {
 				case .SPIKES:
 					damage_player(game_state, SPIKE_TRAP_DAMAGE)
-					delete_trap(game_state, game_state.player.target_grid_pos)
+					attemp_to_delete_trap(game_state, game_state.player.target_grid_pos)
 				}
 			}
 
