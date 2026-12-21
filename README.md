@@ -4,6 +4,8 @@ Turn based deck building game.
 
 Simply explained: you select what cards you want to play before each turn and they will execute in order. Your goal is to explore world, defeat enemies and obtain upgrades and new cards.
 
+Try it on [echo-chamber.adamix.me](https://echo-chamber.adamix.me) or [adamixdev.itch.io/echochamber](https://adamixdev.itch.io/echochamber).
+
 ## Backstory
 
 This game was initially made for [hackclub haven gamejam](https://haven.hackclub.com/prague) in less than 24 hours. I started rewriting it in odin w/ raylib but then I found out about [taiyaki](https://taiyaki.hackclub.com/) and decided to improve echo chamber and participate in it. 
