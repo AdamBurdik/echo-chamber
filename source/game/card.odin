@@ -146,3 +146,10 @@ is_card_selectable :: proc(game_state: ^GameState, target: ^Card) -> bool {
 
 	return true	
 }
+
+delete_card :: proc(card: Card) {
+	for line in card.lines {
+		delete(line)
+	}
+	delete(card.lines)
+}

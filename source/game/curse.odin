@@ -4,8 +4,8 @@ package game
 
 import "base:runtime"
 import "core:log"
-import "core:slice"
 import random "core:math/rand"
+import "core:strings"
 
 MAX_CURSE_AMOUNT :: 4
 
@@ -108,9 +108,14 @@ give_random_curse :: proc(game_state: ^GameState) {
 	curse := random.choice(all[:])
 	curse_info := get_curse_info(curse)
 
+	lines := make([dynamic]string, 0, len(curse_info.lines))
+	for line in curse_info.lines {
+		append(&lines, strings.clone(line))
+	}
+
 	card := Card {
 		icon          = .CURSE,
-		lines         = slice.clone_to_dynamic(curse_info.lines[:]),
+		lines         = lines,
 		is_curse      = true,
 		curse         = curse,
 		echo_cooldown = 5,

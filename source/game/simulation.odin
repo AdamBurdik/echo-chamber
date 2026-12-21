@@ -118,7 +118,7 @@ process_card :: proc(card: ^Card, game_state: ^GameState) {
 		// Append player position to list of player echo cards
 		append(&game_state.gameplay_state.echo_cards_played_at, game_state.player.grid_pos)
 	} else {
-		delete(card.lines)
+		delete_card(card^)
 		played_card_count += 1
 	}
 }
