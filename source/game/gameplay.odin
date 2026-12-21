@@ -100,38 +100,39 @@ update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
 		update_simulation(dt, game_state)
 		update_enemies(dt, game_state)
 
-		// TODO: Remove
-		if rl.IsKeyReleased(rl.KeyboardKey.W) {
-			player.prev_grid_pos = player.grid_pos
-			jump_player(game_state, CardinalDirection.UP, 1)
-			tick_enemies(game_state)
-		}
-		if rl.IsKeyReleased(rl.KeyboardKey.S) {
-			player.prev_grid_pos = player.grid_pos
-			jump_player(game_state, CardinalDirection.DOWN, 1)
-			tick_enemies(game_state)
-		}
-		if rl.IsKeyReleased(rl.KeyboardKey.A) {
-			player.prev_grid_pos = player.grid_pos
-			jump_player(game_state, CardinalDirection.LEFT, 1)
-			tick_enemies(game_state)
-		}
-		if rl.IsKeyReleased(rl.KeyboardKey.D) {
-			player.prev_grid_pos = player.grid_pos
-			jump_player(game_state, CardinalDirection.RIGHT, 1)
-			tick_enemies(game_state)
-		}
-		if rl.IsKeyPressed(rl.KeyboardKey.F6) {
-			give_random_curse(game_state)
-		}
-		if rl.IsKeyPressed(rl.KeyboardKey.F7) {
-			card := make_move_card(game_state)
-			card.is_echo = true
-			card.echo_cooldown = 10
-			give_echo_card(game_state, card)
-		}
-		if rl.IsKeyPressed(rl.KeyboardKey.F8) {
-			open_crystal_opening_modal(game_state)
+		if ODIN_DEBUG {
+			if rl.IsKeyReleased(rl.KeyboardKey.W) {
+				player.prev_grid_pos = player.grid_pos
+				jump_player(game_state, CardinalDirection.UP, 1)
+				tick_enemies(game_state)
+			}
+			if rl.IsKeyReleased(rl.KeyboardKey.S) {
+				player.prev_grid_pos = player.grid_pos
+				jump_player(game_state, CardinalDirection.DOWN, 1)
+				tick_enemies(game_state)
+			}
+			if rl.IsKeyReleased(rl.KeyboardKey.A) {
+				player.prev_grid_pos = player.grid_pos
+				jump_player(game_state, CardinalDirection.LEFT, 1)
+				tick_enemies(game_state)
+			}
+			if rl.IsKeyReleased(rl.KeyboardKey.D) {
+				player.prev_grid_pos = player.grid_pos
+				jump_player(game_state, CardinalDirection.RIGHT, 1)
+				tick_enemies(game_state)
+			}
+			if rl.IsKeyPressed(rl.KeyboardKey.F6) {
+				give_random_curse(game_state)
+			}
+			if rl.IsKeyPressed(rl.KeyboardKey.F7) {
+				card := make_move_card(game_state)
+				card.is_echo = true
+				card.echo_cooldown = 10
+				give_echo_card(game_state, card)
+			}
+			if rl.IsKeyPressed(rl.KeyboardKey.F8) {
+				open_crystal_opening_modal(game_state)
+			}
 		}
 	}
 
