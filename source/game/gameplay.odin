@@ -1,5 +1,7 @@
 package game
 
+import "core:slice"
+import "core:strings"
 import rl "vendor:raylib"
 
 DragAxis :: enum {
@@ -203,7 +205,27 @@ start_run :: proc(game_state: ^GameState) {
 	create_board(game_state)
 
 	load_initial_level(game_state)
-	give_end_turn_cards(game_state, 10)
+	give_card(
+		game_state,
+		Card {
+			icon = .CLOCKWISE,
+			lines = slice.clone_to_dynamic([]string{strings.clone("Rotate left")}),
+			action = ActionRotate{anti_clockwise = true},
+		},
+	)
+	give_card(
+		game_state,
+		Card {
+			icon = .ARROW,
+			lines = slice.clone_to_dynamic(
+				[]string{strings.clone("Move 1 tile"), strings.clone("forward")},
+			),
+			action = ActionMove{distance = 1},
+		},
+	)
+
+
+	// give_end_turn_cards(game_state, 10)
 
 
 	transition_to_scene(game_state, .GAMEPLAY)
