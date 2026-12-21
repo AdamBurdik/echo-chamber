@@ -1,0 +1,338 @@
+{
+	"id": "market",
+	"can_be_generated": true,
+	"tiles": [
+		{
+			"coord": {
+				"x": 9,
+				"y": -1
+			},
+			"type": 9
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": 0
+			},
+			"type": 9
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": -2
+			},
+			"type": 23
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": -4
+			},
+			"type": 3
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": 0
+			},
+			"type": 11
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": -3
+			},
+			"type": 13
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": -4
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": -3
+			},
+			"type": 11
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": -3
+			},
+			"type": 4
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": 0
+			},
+			"type": 4
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": -1
+			},
+			"type": 8
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": -4
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": -1
+			},
+			"type": 15
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": -2
+			},
+			"type": 8
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": -2
+			},
+			"type": 11
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": 1
+			},
+			"type": 22
+		}
+	],
+	"walls": [
+		{
+			"coord": {
+				"x": 7,
+				"y": -2
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": -4
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": -6
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": 0
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": -3
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": -2
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": -5
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": 0
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": -5
+			},
+			"type": 14
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": 1
+			},
+			"type": 13
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": -5
+			},
+			"type": 14
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": -6
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": -5
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": 1
+			},
+			"type": 16
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": -6
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": -1
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 11,
+				"y": -4
+			},
+			"type": 2
+		},
+		{
+			"coord": {
+				"x": 10,
+				"y": -6
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": -6
+			},
+			"type": 0
+		},
+		{
+			"coord": {
+				"x": 8,
+				"y": 1
+			},
+			"type": 12
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": 1
+			},
+			"type": 15
+		},
+		{
+			"coord": {
+				"x": 9,
+				"y": -5
+			},
+			"type": 14
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": -3
+			},
+			"type": 1
+		},
+		{
+			"coord": {
+				"x": 7,
+				"y": -1
+			},
+			"type": 1
+		}
+	],
+	"exits": [
+		{
+			"id": "0%!(EXTRA Allocator{procedure = proc(rawptr, Allocator_Mode, int, int, rawptr, int, Source_Code_Location) -> ([]u8, Allocator_Error) @ 0x56247AC07220, data = 0x0})",
+			"coord": {
+				"x": 9,
+				"y": 1
+			},
+			"next_level": "",
+			"entrance_id": "",
+			"direction": 1
+		}
+	],
+	"entrances": [
+		{
+			"id": "0%!(EXTRA Allocator{procedure = proc(rawptr, Allocator_Mode, int, int, rawptr, int, Source_Code_Location) -> ([]u8, Allocator_Error) @ 0x56247AC07220, data = 0x0})",
+			"coord": {
+				"x": 9,
+				"y": 0
+			},
+			"direction": 0
+		}
+	],
+	"entities": [
+		{
+			"coord": {
+				"x": 9,
+				"y": -3
+			},
+			"type": 5,
+			"health": 999999,
+			"max_health": 999999,
+			"direction": 1
+		}
+	],
+	"triggers": [
+		{
+			"type": 1,
+			"coord": {
+				"x": 9,
+				"y": -2
+			},
+			"market_instance_id": -1
+		}
+	],
+	"spawns": [
+
+	],
+	"lootable_spawns": [
+
+	]
+}
