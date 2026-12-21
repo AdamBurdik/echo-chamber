@@ -127,6 +127,8 @@ spike_trap: rl.Texture
 market_element_bg: rl.Texture
 blocked_overlay: rl.Texture
 crystal_opening_frame_texture: rl.Texture
+tutorial_frame_header: rl.Texture
+tutorial_frame_footer: rl.Texture
 
 icon: rl.Image
 
@@ -262,6 +264,8 @@ load_assets :: proc() {
 	market_element_bg = load_texture("ui/market_element.png")
 	blocked_overlay = load_texture("ui/blocked_overlay.png")
 	crystal_opening_frame_texture = load_texture("ui/crystal_opening_frame.png")
+	tutorial_frame_header = load_texture("ui/tutorial_frame_header.png")
+	tutorial_frame_footer = load_texture("ui/tutorial_frame_footer.png")
 
 	echo_explosion_shader = load_shader("shaders/echo_explosion_shader.fs")
 

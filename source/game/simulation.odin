@@ -376,4 +376,8 @@ end_turn :: proc(game_state: ^GameState) {
 	if hp_to_take > 0 {
 		damage_player(game_state, hp_to_take)
 	}
+
+	if is_tutorial_active(game_state) && get_tutorial_state(game_state) == .BEGIN_RUN {
+		next_tutorial_state(game_state)
+	}
 }

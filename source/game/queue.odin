@@ -418,6 +418,10 @@ handle_card_click :: proc(game_state: ^GameState, card: ^Card) {
 				}
 			}
 			append(&game_state.queue.selected, moved)
+
+			if is_tutorial_active(game_state) && get_tutorial_state(game_state) == .SELECT_CARD {
+				next_tutorial_state(game_state)
+			}
 		}
 	}
 }

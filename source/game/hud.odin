@@ -331,6 +331,10 @@ update_hud :: proc(game_state: ^GameState) {
 
 		if rl.IsMouseButtonPressed(rl.MouseButton.LEFT) {
 			run_simulation(game_state)
+
+			if is_tutorial_active(game_state) && get_tutorial_state(game_state) == .SELECT_MULTIPLE_CARDS {
+				next_tutorial_state(game_state)
+			}
 		}
 	} else {
 		begin_button_hovering = false

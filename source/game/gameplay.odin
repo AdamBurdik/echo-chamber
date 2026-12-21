@@ -57,6 +57,9 @@ GameplayState :: struct {
 	spark_spawn_cooldown:            f32,
 	sparks:                          [MAX_SPARKS]Spark,
 	crystal_opening_reward:          Reward,
+
+	// Tutorial
+	tutorial_state:                  TutorialState,
 }
 
 update_gameplay_scene :: proc(dt: f32, game_state: ^GameState) {
@@ -181,6 +184,10 @@ draw_gameplay_scene :: proc(game_state: ^GameState) {
 	if game_state.gameplay_state.is_crystal_opening {
 		draw_crystal_opening_modal(game_state)
 	}
+
+	if should_show_tutorial(game_state) {
+		draw_tutorial(game_state)
+	}
 }
 
 calculate_initial_threat_level :: proc(game_state: ^GameState) -> i32 {
@@ -223,12 +230,33 @@ start_run :: proc(game_state: ^GameState) {
 			action = ActionMove{distance = 1},
 		},
 	)
-
+	give_card(
+		game_state,
+		Card {
+			icon = .ARROW,
+			lines = slice.clone_to_dynamic(
+				[]string{strings.clone("Move 1 tile"), strings.clone("forward")},
+			),
+			action = ActionMove{distance = 1},
+		},
+	)
+	give_card(
+		game_state,
+		Card {
+			icon = .ARROW,
+			lines = slice.clone_to_dynamic(
+				[]string{strings.clone("Move 1 tile"), strings.clone("forward")},
+			),
+			action = ActionMove{distance = 1},
+		},
+	)
 
 	// give_end_turn_cards(game_state, 10)
 
 
 	transition_to_scene(game_state, .GAMEPLAY)
+
+	start_tutorial(game_state)
 }
 
 restart_run :: proc(game_state: ^GameState) {
