@@ -41,6 +41,15 @@ has_unlockable :: proc(game_state: ^GameState, unlockable: Unlockable) -> bool {
 	return false
 }
 
+can_obtain_unlockable :: proc(game_state: ^GameState, unlockable: Unlockable) -> bool {
+	info := PURCHASABLE_INFO[unlockable]
+	if !info.is_previous_required {
+		return true
+	}
+
+	return has_unlockable(game_state, info.required)
+}
+
 give_unlockable :: proc(game_state: ^GameState, unlockable: Unlockable) {
 	if unlockable == .NONE {
 		return

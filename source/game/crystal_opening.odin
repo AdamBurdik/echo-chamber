@@ -377,7 +377,7 @@ generate_random_reward :: proc(state: ^GameState) -> Reward {
 		if u == .NONE {
 			continue
 		}
-		if !has_unlockable(state, u) {
+		if !has_unlockable(state, u) && can_obtain_unlockable(state, u) {
 			append(&available, u)
 		}
 	}

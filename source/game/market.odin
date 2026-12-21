@@ -20,9 +20,11 @@ MarketState :: struct {
 }
 
 PurchasableInfo :: struct {
-	title:       string,
-	description: [dynamic]string,
-	price:       i32,
+	title:                string,
+	description:          [dynamic]string,
+	price:                i32,
+	is_previous_required: bool,
+	required:             Unlockable,
 }
 
 PURCHASABLE_INFO := [Unlockable]PurchasableInfo {
@@ -36,16 +38,22 @@ PURCHASABLE_INFO := [Unlockable]PurchasableInfo {
 		title = "DMG Upgrade II",
 		description = {"All attack cards will", "be improved by 50%"},
 		price = 600,
+		is_previous_required = true,
+		required = .TIER_2_ATTACK_CARDS,
 	},
 	.TIER_4_ATTACK_CARDS = {
 		title = "DMG Upgrade III",
 		description = {"All attack cards will", "be improved by 75%"},
 		price = 1200,
+		is_previous_required = true,
+		required = .TIER_3_ATTACK_CARDS,
 	},
 	.TIER_5_ATTACK_CARDS = {
 		title = "DMG Upgrade IV",
 		description = {"All attack cards will", "be improved by 100%"},
 		price = 2500,
+		is_previous_required = true,
+		required = .TIER_4_ATTACK_CARDS,
 	},
 	.TIER_2_HEALTH_CARDS = {
 		title = "Heal Upgrade I",
@@ -56,16 +64,22 @@ PURCHASABLE_INFO := [Unlockable]PurchasableInfo {
 		title = "Heal Upgrade II",
 		description = {"All heal cards will", "be improved by 50%"},
 		price = 500,
+		is_previous_required = true,
+		required = .TIER_2_HEALTH_CARDS,
 	},
 	.TIER_4_HEALTH_CARDS = {
 		title = "Heal Upgrade III",
 		description = {"All heal cards will", "be improved by 75%"},
 		price = 1000,
+		is_previous_required = true,
+		required = .TIER_3_HEALTH_CARDS,
 	},
 	.TIER_5_HEALTH_CARDS = {
 		title = "Heal Upgrade IV",
 		description = {"All heal cards will", "be improved by 100%"},
 		price = 2000,
+		is_previous_required = true,
+		required = .TIER_4_HEALTH_CARDS,
 	},
 	.TIER_2_TRAP_CARDS = {
 		title = "Trap Upgrade I",
@@ -76,16 +90,22 @@ PURCHASABLE_INFO := [Unlockable]PurchasableInfo {
 		title = "Trap Upgrade II",
 		description = {"All trap cards will", "be improved by 50%"},
 		price = 500,
+		is_previous_required = true,
+		required = .TIER_2_TRAP_CARDS,
 	},
 	.TIER_4_TRAP_CARDS = {
 		title = "Trap Upgrade III",
 		description = {"All trap cards will", "be improved by 75%"},
 		price = 1000,
+		is_previous_required = true,
+		required = .TIER_3_TRAP_CARDS,
 	},
 	.TIER_5_TRAP_CARDS = {
 		title = "Trap Upgrade IV",
 		description = {"All trap cards will", "be improved by 100%"},
 		price = 2000,
+		is_previous_required = true,
+		required = .TIER_4_TRAP_CARDS,
 	},
 	.SPIN_ATTACK = {
 		title = "Spin Attack",
