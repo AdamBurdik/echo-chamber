@@ -1,7 +1,3 @@
-# How to play
-
-TODO:
-
 ## Curses
 
 There are two types of curses, depending to which queue they are cast.
