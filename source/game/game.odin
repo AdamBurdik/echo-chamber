@@ -186,6 +186,7 @@ update :: proc() {
 				fmt.ctprintf("Stack capacity: %d", get_stack_capacity(&game_state)),
 				fmt.ctprintf("Echo capacity: %d", get_echo_capacity(&game_state)),
 				fmt.ctprintf("FPS: %d", rl.GetFPS()),
+				fmt.ctprintf("Threat level: %d", game_state.gameplay_state.threat_budget),
 			}
 
 			y: i32 = 10

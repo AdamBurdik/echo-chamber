@@ -366,7 +366,10 @@ update_crystal_opening_modal :: proc(dt: f32, state: ^GameState) {
 
 get_max_money_reward :: proc(state: ^GameState) -> i32 {
 	// TODO: Scale threat level
-	return 50
+	// y = a * x^p
+	// a = 10
+	// p = .58
+	return i32(10 * math.pow_f32(f32(state.gameplay_state.threat_budget), 0.58))
 }
 
 generate_random_reward :: proc(state: ^GameState) -> Reward {
